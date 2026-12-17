@@ -136,6 +136,24 @@ test("the bar really gives the keyboard back on Windows", () => {
   assert.equal(letGo(parked, null, focus, "win32"), false);
   assert.equal(parked.isVisible(), false);
 });
+test("on a Mac the bar gives the keyboard back to the app people came from", () => {
+  const { activateApp } = require("../app/controls/front");
+  const calls = [];
+  const win = fakeWindow();
+  win.setFocused(true);
+  win.blur = () => win.setFocused(false);
+  win.hide = () => assert.fail("The bar disappeared");
+  const textEdit = { id: "com.apple.TextEdit", pid: 501 };
+  assert.equal(
+    letGo(win, textEdit, (app) => calls.push(app.id), "darwin"),
+    false,
+  );
+  assert.equal(win.isFocused(), false);
+  assert.deepEqual(calls, ["com.apple.TextEdit"]);
+  // Nothing to activate elsewhere, or without an app to go back to.
+  assert.equal(activateApp(textEdit, "linux"), false);
+  assert.equal(activateApp(null, "darwin"), false);
+});
 test("review reveals only a parked bar and preserves focus takeover", () => {
   const win = fakeWindow();
   const visibility = new Visibility(win);
