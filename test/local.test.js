@@ -270,7 +270,7 @@ test("a model change or Stop during discovery prevents screen capture", async ()
     else assert.match(events[0], /changed/);
   }
 });
-test("local speech dispatches an exact built-in after 260 ms without capturing the screen", async () => {
+test("local speech dispatches an exact built-in after one second without capturing the screen", async () => {
   const events = [],
     requests = [];
   const client = new LocalVision(
@@ -287,7 +287,7 @@ test("local speech dispatches an exact built-in after 260 ms without capturing t
     },
   );
   for (let i = 0; i < 4; i++) client.audio(Buffer.alloc(640, 10));
-  for (let i = 0; i < 12; i++) client.audio(Buffer.alloc(640));
+  for (let i = 0; i < 49; i++) client.audio(Buffer.alloc(640));
   await tick();
   assert.deepEqual(requests, ["http://127.0.0.1:8178/inference"]);
   assert.deepEqual(events, []);

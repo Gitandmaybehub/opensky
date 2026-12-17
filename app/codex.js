@@ -229,7 +229,7 @@ class Subscription {
     this.hasAudio = model.audio;
     // Recheck the live account catalog before requesting higher usage.
     this.tier = model.tiers.find((t) => t.id === this.speed)?.id;
-    if (this.tier) this.speech.pauseBlocks = 13;
+    if (this.tier && !this.localVoice) this.speech.pauseBlocks = 13;
     this.selected?.(model.id);
     const { thread } = await this.server.request("thread/start", {
       model: model.id,

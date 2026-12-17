@@ -74,9 +74,10 @@ function desktop(platform) {
     readFileSync(filename, "utf8") +
       `\nconfig = { reviewMode: "all" };
       bar = { isDestroyed: () => false, isFocused: () => false, webContents: { send() {} } };
-      visibility = { park: () => false, restore() {} };
+      visibility = { park: () => false, restore() { state.restored = true } };
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
+      state.listening = () => progress("Listening…");
       return { act, cancel, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
     ["require", "process", "state"],
     { filename },
@@ -92,6 +93,12 @@ function desktop(platform) {
 const click = { action: "click", x: 500, y: 500 };
 const type = { action: "type", text: "hello" };
 const press = { action: "press", text: "enter" };
+test("resuming speech restores a bar parked by an interrupted screen request", () => {
+  const desk = desktop("darwin");
+  desk.listening();
+  assert.equal(desk.restored, true);
+});
+
 for (const platform of ["win32", "darwin", "linux"]) {
   for (const step of [type, press]) {
     test(
