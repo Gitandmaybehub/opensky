@@ -1114,7 +1114,7 @@ Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the o
 | Connection or provider | The AI you chose, and how Opensky reaches it. The code says both |
 | Connector | OpenAI’s Codex program, which handles signing in with ChatGPT |
 | Driver | The code that sends clicks and keys on one system |
-| Takeover | You start typing or open the bar, so Opensky pauses |
+| Takeover | You start typing or open the bar, so Opensky pauses. On a Mac, input that other apps or agents send doesn’t count |
 
 ## Keeping this guide true
 

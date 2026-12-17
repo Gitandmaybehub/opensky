@@ -7,6 +7,7 @@ const {
   waitForEnterRelease,
 } = require("./input-guard");
 const { normalizeShortcut } = require("./commands");
+const { Hands } = require("./hands");
 const mac = process.platform === "darwin";
 const keys = {
   enter: [36, 13],
@@ -44,6 +45,58 @@ const keys = {
   (code, i) => (keys[i] = [code, 48 + i]),
 );
 
+// Listens, without changing anything, to keys and clicks, to tell the person's
+// own hands from other programs. Only in the app itself, where macOS delivers
+// them on the main thread. Null when macOS doesn't allow it yet. The checks
+// then count any input, as before.
+function watchHands(lib) {
+  if (process.type !== "browser") return null;
+  try {
+    const cf = ffi.load(
+      "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+    );
+    const Tap = ffi.proto("void *SkyTap(void *, uint32_t, void *, void *)");
+    const create = lib.func(
+      "void *CGEventTapCreate(uint32_t, uint32_t, uint32_t, uint64_t, SkyTap *, void *)",
+    );
+    const enable = lib.func("void CGEventTapEnable(void *, bool)");
+    const field = lib.func(
+      "int64_t CGEventGetIntegerValueField(void *, uint32_t)",
+    );
+    const source = cf.func(
+      "void *CFMachPortCreateRunLoopSource(void *, void *, long)",
+    );
+    const loop = cf.func("void *CFRunLoopGetMain()");
+    const add = cf.func("void CFRunLoopAddSource(void *, void *, void *)");
+    const common = ffi.decode(
+      cf.symbol("kCFRunLoopCommonModes", "void *"),
+      "void *",
+    );
+    const hands = new Hands();
+    let tap;
+    const seen = ffi.register((_, type, event) => {
+      // macOS switches off a listener that falls behind. Switch it back on.
+      if (type >= 0xfffffffe) enable(tap, true);
+      // 41 names the sending process, 3 the mouse button.
+      else hands.seen(type, Number(field(event, 41)), Number(field(event, 3)));
+      return event;
+    }, ffi.pointer(Tap));
+    // Key presses and mouse buttons only, never pointer moves.
+    const mask = [1, 2, 3, 4, 10, 25, 26].reduce((m, t) => m + 2 ** t, 0);
+    tap = create(1, 0, 1, mask, seen, null);
+    if (!tap) {
+      ffi.unregister(seen);
+      return null;
+    }
+    add(loop(), source(null, tap, 0), common);
+    enable(tap, true);
+    hands.listener = seen;
+    return hands;
+  } catch {
+    return null;
+  }
+}
+
 function quartz() {
   const lib = ffi.load(
     "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices",
@@ -78,9 +131,24 @@ function quartz() {
     post(0, e);
     release(e);
   };
+  // Ask again later if macOS didn't allow listening yet, for example before
+  // Accessibility is on.
+  let hands = watchHands(lib),
+    asked = Date.now();
+  const own = () => {
+    if (!hands && Date.now() - asked > 5000) {
+      asked = Date.now();
+      hands = watchHands(lib);
+    }
+    return hands;
+  };
   return {
-    typing: () => idle(1, 10) < 0.032,
-    pressing: () => [0, 1, 2].some((button) => held(1, button)),
+    // Input that another program sends, like another agent, never counts.
+    typing: () => idle(1, 10) < 0.032 && (own()?.typed() ?? true),
+    pressing: () =>
+      [0, 1, 2].some(
+        (button) => held(1, button) && (own()?.holds(button) ?? true),
+      ),
     move: (p) => emit(mouse(null, 5, p, 0)),
     click(p, button, count) {
       const right = button === "right";

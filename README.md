@@ -93,7 +93,7 @@ Where global shortcuts work, press <kbd>Esc</kbd> during a task to stop. Press i
 
 **Doing the same thing every day?** [Save a workflow](docs/commands.md#save-and-replay-a-workflow) to repeat a short sequence of local commands. For example, save the steps for searching a page, then tell Opensky what to find each time.
 
-**Want to use your mouse while it works?** Go ahead. On Mac and Windows, Opensky shows its own blue pointer, and moving your mouse doesn’t stop it. Typing does, and so does **Stop**. [How it shares the mouse](docs/commands.md#your-mouse-and-opensky)
+**Want to use your mouse while it works?** Go ahead. On Mac and Windows, Opensky shows its own blue pointer, and moving your mouse doesn’t stop it. Typing does, and so does **Stop**. On a Mac, keys and clicks from other agents don’t count. [How it shares the mouse](docs/commands.md#your-mouse-and-opensky)
 
 ### Use your language
 

@@ -108,6 +108,10 @@ On Mac and Windows, Opensky has its own blue pointer. It shows where Opensky is 
 - **A request to hover** moves your real pointer and leaves it there, because a menu closes when the pointer leaves.
 - **Typing pauses Opensky.** So does opening the bar. If you click another window before Opensky types, it stops instead of typing there.
 
+### Other agents on a Mac
+
+Other agents can work on your Mac while Opensky does. On a Mac, only your own keyboard and mouse count as taking over. Keys and clicks that another app or agent sends don’t pause Opensky. Before it types, Opensky still checks that the same window is in front, so it stops if another agent brings a different window forward.
+
 To stop, press or say **Stop**, or press <kbd>Esc</kbd>.
 
 ### Linux
