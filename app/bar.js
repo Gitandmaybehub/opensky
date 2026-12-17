@@ -47,8 +47,9 @@ function wantedWidth() {
     listening: 180,
     paused: 88 + $("carry").offsetWidth + (stop && stop + 9),
   };
+  // A translated reason can be long. The window allows up to 480 pixels.
   return Math.min(
-    400,
+    mode === "paused" ? 480 : 400,
     Math.max(
       220,
       Math.ceil(measure.measureText(said || hint).width) + (extra[mode] || 118),
