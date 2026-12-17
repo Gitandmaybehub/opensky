@@ -131,4 +131,38 @@ function frontApp(platform = process.platform) {
     return null;
   }
 }
-module.exports = { frontApp, frontWindow, settledWindow };
+// Gives the keyboard back to the app people were using. On a Mac a click on
+// any Opensky window makes Opensky the active app, and macOS can then give the
+// keyboard to the bar. Only the active app can pass activation on, so this
+// works while Opensky holds it. False when that app has quit.
+let activate;
+function macActivate() {
+  const ffi = require("koffi");
+  ffi.load("/System/Library/Frameworks/AppKit.framework/AppKit");
+  const lib = ffi.load("/usr/lib/libobjc.A.dylib");
+  const find = lib.func("void *objc_getClass(const char *)");
+  const name = lib.func("void *sel_registerName(const char *)");
+  const byPid = lib.func("objc_msgSend", "void *", ["void *", "void *", "int"]);
+  const bring = lib.func("objc_msgSend", "bool", [
+    "void *",
+    "void *",
+    "uint64_t",
+  ]);
+  const running = find("NSRunningApplication");
+  const lookup = name("runningApplicationWithProcessIdentifier:");
+  const front = name("activateWithOptions:");
+  return (pid) => {
+    const app = byPid(running, lookup, pid);
+    return !!app && bring(app, front, 0);
+  };
+}
+function activateApp(target, platform = process.platform) {
+  if (platform !== "darwin" || !target?.pid) return false;
+  try {
+    activate ??= macActivate();
+    return activate(target.pid);
+  } catch {
+    return false;
+  }
+}
+module.exports = { frontApp, frontWindow, settledWindow, activateApp };

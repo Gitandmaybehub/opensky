@@ -307,7 +307,7 @@ test("ChatGPT explains unrecognized local speech without sending a turn", async 
   bot.tr = (text) => translate("zh-Hans", text);
   await bot.voiceReady();
   push(10, true);
-  push(13);
+  push(50);
   await tick();
   assert.deepEqual(events, ["Whisper 未能识别指令。请再说一次或输入指令。"]);
   assert(!bot.server.messages.some((m) => m.method === "turn/start"));
@@ -320,7 +320,7 @@ test("ChatGPT reports a local Whisper deadline without starting another request"
   await bot.voiceReady();
   bot.tr = (_, { seconds }) => "Whisper: " + seconds;
   push(10, true);
-  push(13);
+  push(50);
   await tick();
   assert.equal(signals.length, 1);
   assert.deepEqual(events, ["Whisper: 30"]);
@@ -362,7 +362,7 @@ test("a vision-only ChatGPT connection can navigate by voice without a screensho
   assert.equal(bot.rate, 16000);
   for (let i = 1; i <= lines.length; i++) {
     push(10, true);
-    push(12);
+    push(49);
     await tick();
     assert.equal(signals.length, i);
     assert.equal(events.length, 2 * (i - 1));
@@ -393,7 +393,7 @@ test("other Whisper commands go to ChatGPT as text with a fresh frame, even on a
     const { bot, events, push } = withWhisper(() => text, Mock);
     await bot.voiceReady();
     push(8, true);
-    push(12);
+    push(49);
     await tick();
     assert.deepEqual(events, []);
     push(1);
@@ -407,7 +407,7 @@ test("other Whisper commands go to ChatGPT as text with a fresh frame, even on a
 });
 test("ChatGPT drops paused, corrected and stopped Whisper requests", async () => {
   for (const action of ["close", "interrupt"]) {
-    for (const quiet of [6, 13]) {
+    for (const quiet of [6, 50]) {
       const late = Promise.withResolvers();
       const { bot, events, push, signals } = withWhisper((n) =>
         n === 1 ? "Open Chrome." : late.promise,

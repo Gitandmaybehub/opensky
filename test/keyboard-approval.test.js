@@ -16,6 +16,7 @@ function desktop(platform) {
     approvals: [],
     moves: [],
     clicks: [],
+    activated: [],
     x: 500,
   };
   const driver = {
@@ -50,11 +51,23 @@ function desktop(platform) {
     "./native": driver,
     "./linux": { linux: () => driver },
     "./updates": { Updates: class {} },
-    "./controls/platform": { platformAccess: () => ({ close() {} }) },
+    "./controls/platform": {
+      platformAccess: () => ({
+        close() {},
+        async run() {
+          return null;
+        },
+      }),
+    },
     "./controls/front": {
       ...require("../app/controls/front"),
-      frontApp: () => null,
+      frontApp: () => (platform === "darwin" ? (state.active ?? null) : null),
       frontWindow: () => state.answers?.shift() ?? state.focus,
+      activateApp(app) {
+        state.activated.push(app?.id);
+        state.active = app;
+        return true;
+      },
     },
     "./controls/review": {
       reviewing: () => false,
@@ -73,17 +86,27 @@ function desktop(platform) {
   const boot = compileFunction(
     readFileSync(filename, "utf8") +
       `\nconfig = { reviewMode: "all" };
-      bar = { isDestroyed: () => false, isFocused: () => false, webContents: { send() {} } };
-      visibility = { park: () => false, restore() {} };
+      bar = {
+        isDestroyed: () => false,
+        isFocused: () => !!state.barFocused,
+        isVisible: () => true,
+        blur: () => { state.barFocused = false },
+        hide() {},
+        showInactive() {},
+        webContents: { send() {} },
+      };
+      visibility = { park: () => false, restore() { state.restored = true }, review() {} };
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};
+      state.listening = () => progress("Listening…");
+      state.cameFrom = (app) => { previous = app };
       return { act, cancel, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
     ["require", "process", "state"],
     { filename },
   );
   const api = boot(
     (name) => mocks[name] ?? load(name),
-    { platform, env: {}, argv: [] },
+    { platform, env: {}, argv: [], pid: 4242 },
     state,
   );
   return Object.assign(state, api, { driver });
@@ -92,6 +115,40 @@ function desktop(platform) {
 const click = { action: "click", x: 500, y: 500 };
 const type = { action: "type", text: "hello" };
 const press = { action: "press", text: "enter" };
+test("resuming speech restores a bar parked by an interrupted screen request", () => {
+  const desk = desktop("darwin");
+  desk.listening();
+  assert.equal(desk.restored, true);
+});
+
+// A click on Allow makes Opensky the active Mac app, and macOS then gives the
+// keyboard to the bar. That click is the approval, never a takeover.
+const textEdit = { id: "com.apple.TextEdit", name: "TextEdit", pid: 501 };
+const opensky = { id: "app.opensky.desktop", name: "Opensky", pid: 4242 };
+test("darwin gives the keyboard back after a click on Allow", async () => {
+  const desk = desktop("darwin");
+  desk.active = textEdit;
+  desk.cameFrom(textEdit);
+  desk.onReview = () => {
+    desk.active = opensky;
+    desk.barFocused = true;
+  };
+  await desk.act([type]);
+  assert.deepEqual(desk.keys, [["editor", "hello"]]);
+  assert.deepEqual(desk.activated, ["com.apple.TextEdit"]);
+  assert.equal(desk.barFocused, false);
+});
+
+test("darwin still pauses when the bar has the keyboard before a step", async () => {
+  const desk = desktop("darwin");
+  desk.active = opensky;
+  desk.cameFrom(textEdit);
+  desk.barFocused = true;
+  await assert.rejects(desk.act([type]), /You took control/);
+  assert.deepEqual(desk.keys, []);
+  assert.deepEqual(desk.activated, []);
+});
+
 for (const platform of ["win32", "darwin", "linux"]) {
   for (const step of [type, press]) {
     test(

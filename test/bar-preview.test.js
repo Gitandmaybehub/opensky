@@ -191,6 +191,39 @@ test("the bar waits while a question is open, whatever else arrives", async () =
   assert.deepEqual(sent, []);
 });
 
+test("a pause leaves room for its reason beside Carry on and Stop", async () => {
+  const { get, ui } = loadBar();
+  // On a real page a hidden button takes no room.
+  for (const [id, width] of [
+    ["carry", 80],
+    ["stop", 32],
+  ])
+    Object.defineProperty(get(id), "offsetWidth", {
+      get() {
+        return this.hidden ? 0 : width;
+      },
+    });
+  const reason = "Paused. You took over.".length * 7;
+  await ui("busy", true);
+  await ui("end", { kind: "paused", text: "Paused. You took over." });
+  assert.equal(get("carry").hidden, false);
+  assert.equal(get("stop").hidden, false);
+  assert.equal(get("bar").style.width, reason + 88 + 80 + 32 + 9 + "px");
+  await ui("busy", false);
+  assert.equal(get("stop").hidden, true);
+  assert.equal(get("bar").style.width, reason + 88 + 80 + "px");
+  // A long translation may use the full width the window allows.
+  await ui("busy", true);
+  const korean = "일시 정지됨. 직접 조작하셨습니다.";
+  await ui("end", { kind: "paused", text: korean });
+  assert.equal(
+    get("bar").style.width,
+    korean.length * 7 + 88 + 80 + 32 + 9 + "px",
+  );
+  await ui("end", { kind: "paused", text: "x".repeat(80) });
+  assert.equal(get("bar").style.width, "480px");
+});
+
 test("a message names its way out and the bar only reports which button it was", async () => {
   const { get, ui, sent, buttons, text } = loadBar();
   await ui("end", {

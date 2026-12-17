@@ -96,7 +96,12 @@ const {
 const { Pointer, Unseen } = require("./pointer");
 const { Guard, needsReview } = require("./controls/guard");
 const { Answer } = require("./controls/answer");
-const { frontApp, frontWindow, settledWindow } = require("./controls/front");
+const {
+  frontApp,
+  frontWindow,
+  settledWindow,
+  activateApp,
+} = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
@@ -349,6 +354,13 @@ const guard = new Guard({
           driver.active() !== window ||
           tookMouse(origin, screen.getCursorScreenPoint()),
       });
+    }
+    // On a Mac a click on the review makes Opensky the active app, and macOS
+    // then gives the keyboard to the bar. That click belongs to the review, so
+    // give the keyboard back and hide a bar that was shown only for it.
+    if (allowed && !keyboard && mac && !bar.isDestroyed() && holdsKeyboard()) {
+      await giveBack();
+      visibility?.review(false);
     }
     // The click on Allow belongs to the review. Subsequent input still pauses.
     if (allowed && driver.gnome && !proposal.signal.aborted)
@@ -954,7 +966,8 @@ async function show({ listen = true } = {}) {
       const target = await wayland.target(signal).catch((error) => ({ error }));
       if (signal.aborted || bar.isDestroyed()) return;
       previous = target;
-    } else previous = driver.active?.();
+    } else if (mac) previous = otherApp() ?? previous;
+    else previous = driver.active?.();
   }
   bar.show();
   bar.focus();
@@ -994,16 +1007,38 @@ async function testSharing() {
 // While Opensky waits for the first words, the bar keeps the keyboard, so
 // people can type instead. It hands it back as soon as they speak.
 let holding = false;
+// The app people were using, never Opensky itself.
+function otherApp() {
+  const app = frontApp();
+  return app && app.pid !== process.pid ? app : null;
+}
+// On a Mac a click on any Opensky window, like Carry on, makes Opensky the
+// active app. macOS can then give the keyboard to the bar at any moment, and
+// Opensky would take that for a takeover.
+function holdsKeyboard() {
+  if (bar.isFocused()) return true;
+  const app = mac && frontApp();
+  return !!app && app.pid === process.pid;
+}
+const refocus = (target) =>
+  mac ? activateApp(target) : driver.focus?.(target);
+// Hand the keyboard back and, on a Mac, wait until that app has it.
+async function giveBack() {
+  const forced = letGo(bar, previous, refocus);
+  for (let i = 0; mac && previous && i < 10 && !otherApp(); i++)
+    await delay(30);
+  return forced;
+}
 function handBack() {
   if (!holding) return;
   holding = false;
-  if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
-  letGo(bar, previous, driver.focus);
+  if (!bar || bar.isDestroyed() || !holdsKeyboard()) return;
+  letGo(bar, previous, refocus);
 }
 async function release() {
   await share();
   if (!bar || bar.isDestroyed()) return;
-  if (!bar.isFocused()) {
+  if (!holdsKeyboard()) {
     if (driver.gnome) await driver.release();
     return;
   }
@@ -1017,7 +1052,7 @@ async function release() {
     if (driver.gnome) await driver.release();
     return;
   }
-  return letGo(bar, previous, driver.focus);
+  return giveBack();
 }
 function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
@@ -1316,7 +1351,11 @@ const steps = {
   "Connecting to ChatGPT…": "Connecting to ChatGPT",
 };
 function progress(text) {
-  if (text === "Listening…") return ui("listening");
+  if (text === "Listening…") {
+    // The speaker can interrupt a request while its screenshot is in flight.
+    visibility?.restore();
+    return ui("listening");
+  }
   if (Object.hasOwn(steps, text)) return status(tr(steps[text]));
   ui("answering", text);
 }
@@ -2209,6 +2248,12 @@ else
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
         previous = driver.active();
+      });
+    // Remember the last app people used, so a click on Carry on or Allow
+    // gives the keyboard back to it and not to an app used long before.
+    else if (mac)
+      stopActiveWatch = watchActiveWindow(bar, () => {
+        previous = otherApp() ?? previous;
       });
     if (!waylandOnly) {
       onDevice = new OnDevice({

@@ -40,9 +40,16 @@ function wantedWidth() {
   if (mode === "listening" && !said) return 190;
   const style = getComputedStyle(input);
   measure.font = style.font || style.fontSize + " sans-serif";
-  const extra = { listening: 180, paused: 88 + $("carry").offsetWidth };
+  // Stop stays beside Carry on while the microphone is still listening.
+  // Leave room for it and the gap before it, or the reason is cut off.
+  const stop = $("stop").offsetWidth;
+  const extra = {
+    listening: 180,
+    paused: 88 + $("carry").offsetWidth + (stop && stop + 9),
+  };
+  // A translated reason can be long. The window allows up to 480 pixels.
   return Math.min(
-    400,
+    mode === "paused" ? 480 : 400,
     Math.max(
       220,
       Math.ceil(measure.measureText(said || hint).width) + (extra[mode] || 118),

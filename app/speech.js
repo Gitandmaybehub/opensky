@@ -37,7 +37,9 @@ class Speech {
     this.reset();
   }
   useLocalTranscription(recognize, onPartial) {
-    this.pauseBlocks = 13;
+    // Leave a second for a breath or a pause while spelling a filename.
+    // Early local transcription still starts after six quiet blocks.
+    this.pauseBlocks = 50;
     this.recognize = recognize;
     this.onPartial = onPartial;
   }
@@ -113,10 +115,10 @@ class Speech {
         }
       }
       this.quiet = loud ? 0 : this.quiet + 1;
-      // Hide the bar while waiting for the end of speech. The screenshot itself
-      // is still acquired at submission so a resumed sentence gets a fresh view.
-      if (this.quiet === this.pauseBlocks - 7) {
-        this.prepare?.();
+      // Keep Listening and Stop visible throughout local dictation. The frame
+      // callback parks the bar only if the finished command needs a screenshot.
+      if (this.quiet === (this.recognize ? 6 : this.pauseBlocks - 7)) {
+        if (!this.recognize) this.prepare?.();
         // Only Whisper can start early. Keep every action, screenshot and
         // remote request behind the normal end-of-speech boundary.
         // Limit repeat work on the local server during longer dictation.
