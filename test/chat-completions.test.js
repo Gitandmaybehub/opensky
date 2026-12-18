@@ -137,6 +137,88 @@ test("closed ChatCompletions client ignores late audio() frames", async () => {
 
 const steps = '{"steps":[{"action":"click","x":125,"y":250}]}';
 
+// The microphone stays on while Opensky works. Only words may replace a
+// request that is running. A cough or another agent's sound leaves it alone.
+function working(heard) {
+  const calls = [],
+    answers = [],
+    errors = [];
+  let cancels = 0;
+  const client = makeClient((_, options) => {
+    const call = { signal: options.signal, body: options.body };
+    calls.push(call);
+    return new Promise((resolve, reject) => {
+      call.answer = (content) =>
+        resolve(Response.json({ choices: [{ message: { content } }] }));
+      options.signal.addEventListener("abort", () => reject(Error("aborted")));
+    });
+  }, errors);
+  client.cancel = () => cancels++;
+  client.done = (answer) => answers.push(answer);
+  client.speech.useLocalTranscription(async () => heard);
+  const loud = Buffer.alloc(640);
+  for (let i = 0; i < loud.length; i += 2) loud.writeInt16LE(12000, i);
+  const sound = () => {
+    for (let i = 0; i < 6; i++) client.audio(loud);
+    for (let i = 0; i < 50; i++) client.audio(Buffer.alloc(640));
+  };
+  const settle = async () => {
+    for (let i = 0; i < 8; i++) await new Promise(setImmediate);
+  };
+  return {
+    client,
+    calls,
+    answers,
+    errors,
+    sound,
+    settle,
+    cancels: () => cancels,
+  };
+}
+test("a sound that isn't words leaves a running request alone", async () => {
+  const desk = working("");
+  const asked = desk.client.ask("Open the notes");
+  await desk.settle();
+  desk.sound();
+  await desk.settle();
+  assert.equal(desk.cancels(), 0);
+  assert.equal(desk.calls.length, 1);
+  assert.equal(desk.calls[0].signal.aborted, false);
+  desk.calls[0].answer("Notes is open.");
+  await asked;
+  assert.deepEqual(desk.answers, ["Notes is open."]);
+  assert.deepEqual(desk.errors, []);
+});
+test("words spoken while a request runs replace it", async () => {
+  const desk = working("Close the window instead");
+  const asked = desk.client.ask("Open the notes");
+  await desk.settle();
+  desk.sound();
+  await desk.settle();
+  await asked;
+  assert.equal(desk.cancels(), 1);
+  assert.equal(desk.calls[0].signal.aborted, true);
+  assert.equal(desk.calls.length, 2);
+  assert.match(desk.calls[1].body, /Close the window instead/);
+  desk.calls[1].answer("Closed.");
+  await desk.settle();
+  assert.deepEqual(desk.answers, ["Closed."]);
+  assert.deepEqual(desk.errors, []);
+});
+test("with nothing running, speech still interrupts at the first sound", async () => {
+  const desk = working("");
+  const statuses = [];
+  desk.client.status = (text) => statuses.push(text);
+  let missed = 0;
+  desk.client.missed = () => missed++;
+  desk.sound();
+  await desk.settle();
+  assert.equal(desk.cancels(), 1);
+  assert.deepEqual(statuses, ["Listening…", "Transcribing locally…"]);
+  assert.equal(missed, 1);
+  assert.equal(desk.calls.length, 0);
+});
+
 test("a desktop call written as text gets a local hint and never acts", async () => {
   for (const content of [
     steps,
