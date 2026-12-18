@@ -63,6 +63,7 @@ function desktop(platform) {
       ...require("../app/controls/front"),
       frontApp: () => (platform === "darwin" ? (state.active ?? null) : null),
       frontWindow: () => state.answers?.shift() ?? state.focus,
+      frontWindowPlace: () => state.place ?? null,
       activateApp(app) {
         state.activated.push(app?.id);
         state.active = app;
@@ -100,7 +101,7 @@ function desktop(platform) {
       guard.delay = async () => {};
       state.listening = () => progress("Listening…");
       state.cameFrom = (app) => { previous = app };
-      return { act, cancel, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
+      return { act, actForModel, cancel, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
     ["require", "process", "state"],
     { filename },
   );
@@ -342,4 +343,41 @@ test("linux still stops when the mouse moves, because there is only one", async 
   const tab = { action: "press", text: "tab" };
   await assert.rejects(desk.act([tab, tab]), /You took control/);
   assert.equal(desk.keys.length, 1);
+});
+// Other agents can move things while the model decides. A changed target
+// sends nothing more, and the model looks again instead of stopping.
+test("a changed target lets the model look again, then pauses the third time", async () => {
+  const desk = desktop("darwin");
+  desk.onReview = () => (desk.focus = "chat");
+  desk.focus = "editor";
+  assert.match(
+    await desk.actForModel([click, type]),
+    /screen changed before step 2/,
+  );
+  desk.focus = "editor";
+  assert.match(await desk.actForModel([type]), /before step 1/);
+  desk.focus = "editor";
+  await assert.rejects(desk.actForModel([type]), /target changed/);
+  assert.deepEqual(desk.keys, []);
+  // A step that works, and shows it worked, starts the count again.
+  desk.focus = "editor";
+  desk.onReview = undefined;
+  desk.driver.type = (text) => (
+    desk.keys.push([desk.focus, text]),
+    desk.frame++
+  );
+  await desk.actForModel([type]);
+  assert.deepEqual(desk.keys, [["editor", "hello"]]);
+  desk.onReview = () => (desk.focus = "chat");
+  desk.focus = "editor";
+  assert.match(await desk.actForModel([type]), /before step 1/);
+});
+test("a typed command never looks again, and taking over still pauses", async () => {
+  const local = desktop("darwin");
+  local.focus = null;
+  await assert.rejects(local.actForModel([type], true), /target changed/);
+  const hands = desktop("darwin");
+  hands.barFocused = true;
+  await assert.rejects(hands.actForModel([type]), /You took control/);
+  assert.deepEqual([...local.keys, ...hands.keys], []);
 });

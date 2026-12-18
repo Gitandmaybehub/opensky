@@ -117,6 +117,91 @@ async function settledWindow(read, expected, delay) {
   }
   return now;
 }
+// Where the Mac window that gets the keys sits, in screen points. Before
+// typing, Opensky checks that only this part of the screen still looks the
+// same, so other apps and agents can keep changing the rest. Null when the
+// app won't say. It holds no title or contents.
+let place;
+function macPlace() {
+  const ffi = require("koffi");
+  const lib = ffi.load(
+    "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices",
+  );
+  const create = lib.func("void *AXUIElementCreateApplication(int)");
+  const copy = lib.func(
+    "int AXUIElementCopyAttributeValue(void *, void *, _Out_ void **)",
+  );
+  const limit = lib.func("int AXUIElementSetMessagingTimeout(void *, float)");
+  const value = lib.func("bool AXValueGetValue(void *, int, void *)");
+  const release = lib.func("void CFRelease(void *)");
+  const text = lib.func(
+    "void *CFStringCreateWithCString(void *, const char *, uint32_t)",
+  );
+  const [focused, position, size] = [
+    "AXFocusedWindow",
+    "AXPosition",
+    "AXSize",
+  ].map((name) => text(null, name, 0x08000100));
+  const read = (element, key) => {
+    const out = [null];
+    return copy(element, key, out) ? null : out[0];
+  };
+  return (pid) => {
+    const app = create(pid);
+    if (!app) return null;
+    let window, at, extent;
+    try {
+      limit(app, 0.25);
+      window = read(app, focused);
+      at = window && read(window, position);
+      extent = window && read(window, size);
+      if (!at || !extent) return null;
+      // CGPoint is type 1 and CGSize type 2, each two doubles.
+      const point = Buffer.alloc(16),
+        span = Buffer.alloc(16);
+      if (!value(at, 1, point) || !value(extent, 2, span)) return null;
+      return {
+        x: point.readDoubleLE(0),
+        y: point.readDoubleLE(8),
+        width: span.readDoubleLE(0),
+        height: span.readDoubleLE(8),
+      };
+    } finally {
+      for (const ref of [extent, at, window, app]) if (ref) release(ref);
+    }
+  };
+}
+function frontWindowPlace(pid, platform = process.platform) {
+  if (platform !== "darwin" || !pid) return null;
+  try {
+    place ??= macPlace();
+    return place(pid);
+  } catch {
+    return null;
+  }
+}
+// The part of a screenshot that shows a window, in the 0 to 1000 units steps
+// use. Null when the window is mostly off this display or its size is unknown.
+function windowArea(frame, display) {
+  if (
+    !frame ||
+    !display?.width ||
+    !display?.height ||
+    ![frame.x, frame.y, frame.width, frame.height].every(Number.isFinite)
+  )
+    return null;
+  const left = Math.max(frame.x, display.x),
+    top = Math.max(frame.y, display.y),
+    right = Math.min(frame.x + frame.width, display.x + display.width),
+    bottom = Math.min(frame.y + frame.height, display.y + display.height);
+  if (right - left < 8 || bottom - top < 8) return null;
+  return {
+    x: ((left - display.x) * 1000) / display.width,
+    y: ((top - display.y) * 1000) / display.height,
+    width: ((right - left) * 1000) / display.width,
+    height: ((bottom - top) * 1000) / display.height,
+  };
+}
 // Null means unknown. The caller asks first in that case.
 function frontApp(platform = process.platform) {
   try {
@@ -165,4 +250,11 @@ function activateApp(target, platform = process.platform) {
     return false;
   }
 }
-module.exports = { frontApp, frontWindow, settledWindow, activateApp };
+module.exports = {
+  frontApp,
+  frontWindow,
+  settledWindow,
+  activateApp,
+  frontWindowPlace,
+  windowArea,
+};

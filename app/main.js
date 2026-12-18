@@ -101,6 +101,8 @@ const {
   frontWindow,
   settledWindow,
   activateApp,
+  frontWindowPlace,
+  windowArea,
 } = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
@@ -321,6 +323,10 @@ const guard = new Guard({
   showLabel: mark,
   read: () => media("frame"),
   front: frontApp,
+  area: () =>
+    mac
+      ? windowArea(frontWindowPlace(frontApp()?.pid), primary().bounds)
+      : null,
   approve: async (proposal) => {
     let keyboard = false;
     const spoken = await canHearAnswer(proposal.signal);
@@ -1366,6 +1372,38 @@ async function act(steps, localOnly = false) {
     acted = true;
   return runBatch(steps, localOnly);
 }
+// Other apps and agents can change the screen while the model decides. Then
+// the check right before a click or key stops that step, and nothing more is
+// sent. The model gets a fresh look and carries on from what it shows. If the
+// screen changes there three times in a row, Opensky pauses as before.
+const targetChanged = "Paused · The target changed. Ask again.";
+let lookedAgain = 0;
+async function actForModel(steps, localOnly) {
+  try {
+    const result = await act(steps, localOnly);
+    lookedAgain = 0;
+    return result;
+  } catch (e) {
+    const message = e?.message;
+    const changed =
+      message === targetChanged ||
+      message === tr(targetChanged) ||
+      originals.get(message) === targetChanged;
+    if (localOnly || !changed || ++lookedAgain > 2) {
+      lookedAgain = 0;
+      throw e;
+    }
+    const { step = 0, result = "" } = e.progress ?? {};
+    return [
+      result,
+      "The screen changed before step " +
+        (step + 1) +
+        " finished, so Opensky stopped there and sent nothing more. Look at the new screen and continue from what it shows.",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+}
 // A workflow resolves names as the desktop changes. Keep ownership of the
 // desktop and the expected pointer for the entire sequence, including waits.
 async function runBatch(steps, localOnly, resolveStep) {
@@ -1389,7 +1427,17 @@ async function keyboardTarget(signal, expected) {
   if (!target) throw Error(tr("Paused · The target changed. Ask again."));
   return target;
 }
+// Remembers how far a batch got, so the model can carry on from there.
 async function execute(steps, localOnly, resolveStep) {
+  const progress = { step: 0, result: "" };
+  try {
+    return await executeSteps(steps, localOnly, resolveStep, progress);
+  } catch (e) {
+    if (e instanceof Error) e.progress = progress;
+    throw e;
+  }
+}
+async function executeSteps(steps, localOnly, resolveStep, progress) {
   disarm();
   if (!localOnly) shortcuts.reset();
   const token = epoch;
@@ -1408,6 +1456,8 @@ async function execute(steps, localOnly, resolveStep) {
   };
   for (const [index, step] of steps.entries()) {
     let s = step;
+    progress.step = index;
+    progress.result = result;
     if (resolveStep) {
       await check();
       s = await resolveStep(step, check);
@@ -1712,6 +1762,7 @@ function connect() {
     workflow: (text) => {
       request = text;
       acted = false;
+      lookedAgain = 0;
       return isWorkflow(text) ? runWorkflow(text, true) : undefined;
     },
     observe: (frame, share = true) =>
@@ -1724,7 +1775,7 @@ function connect() {
       numbers.clear();
     },
     act: (steps, localOnly) =>
-      act(steps, !!localOnly && !steps.some((s) => needsReview(s))),
+      actForModel(steps, !!localOnly && !steps.some((s) => needsReview(s))),
     // After doing something, a few words are enough. An answer stays open.
     done: (message) =>
       message.startsWith("Paused · ")

@@ -15,7 +15,8 @@ function region(frame, step, marker) {
   const image = nativeImage.createFromDataURL(frame);
   const { width, height } = image.getSize();
   if (!width || !height) throw Error("Cannot check the current screen.");
-  if (!step.action.includes("click")) return image;
+  if (!step.action.includes("click"))
+    return step.area ? image.crop(part(step.area, width, height)) : image;
   const w = Math.min(240, width),
     h = Math.min(108, height);
   const x = Math.min(
@@ -31,6 +32,29 @@ function region(frame, step, marker) {
     marker.y = Math.min(height - 1, Math.round((step.y * height) / 1000)) - y;
   }
   return image.crop({ x, y, width: w, height: h });
+}
+// A window's part of the image, from a step's 0 to 1000 units.
+function part(area, width, height) {
+  const x = Math.min(
+    width - 1,
+    Math.max(0, Math.floor((area.x * width) / 1000)),
+  );
+  const y = Math.min(
+    height - 1,
+    Math.max(0, Math.floor((area.y * height) / 1000)),
+  );
+  return {
+    x,
+    y,
+    width: Math.max(
+      1,
+      Math.min(width - x, Math.ceil((area.width * width) / 1000)),
+    ),
+    height: Math.max(
+      1,
+      Math.min(height - y, Math.ceil((area.height * height) / 1000)),
+    ),
+  };
 }
 function patchMatches(old, current, step) {
   if (!old || !current) return false;

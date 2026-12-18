@@ -110,7 +110,9 @@ On Mac and Windows, Opensky has its own blue pointer. It shows where Opensky is 
 
 ### Other agents on a Mac
 
-Other agents can work on your Mac while Opensky does. On a Mac, only your own keyboard and mouse count as taking over. Keys and clicks that another app or agent sends don’t pause Opensky. Before it types, Opensky still checks that the same window is in front, so it stops if another agent brings a different window forward.
+Other agents can work on your Mac while Opensky does. On a Mac, only your own keyboard and mouse count as taking over. Keys and clicks that another app or agent sends don’t pause Opensky.
+
+Before it types, Opensky checks that the same window is in front and that this window still looks the way it did. The rest of the screen can change. Before a click, only the spot around the click has to look the same. If another agent brings a different window forward or changes the target, Opensky sends nothing more for that step. Your AI takes a fresh look and carries on. If the target changes three times in a row, Opensky pauses.
 
 To stop, press or say **Stop**, or press <kbd>Esc</kbd>.
 

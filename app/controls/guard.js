@@ -66,6 +66,7 @@ class Guard {
     delay = wait,
     reviewMode = () => "all",
     front = () => null,
+    area = () => null,
   }) {
     Object.assign(this, {
       access,
@@ -77,6 +78,7 @@ class Guard {
       delay,
       reviewMode,
       front,
+      area,
     });
     this.reset();
   }
@@ -200,6 +202,13 @@ class Guard {
     this.cached = null;
     return cached && performance.now() - cached.at < 180 ? cached.frame : null;
   }
+  // Keys only reach the window in front, so only that window has to look the
+  // same before typing. Other apps and agents can keep changing the rest.
+  async within(step) {
+    if (!["type", "press"].includes(step.action)) return step;
+    const area = await this.area();
+    return area ? { ...step, area } : step;
+  }
   async before(step, check, { requireReview = false } = {}) {
     const { signal, observation } = this;
     this.cached = null;
@@ -259,7 +268,9 @@ class Guard {
     {
       const now = await this.read();
       signal.throwIfAborted();
-      if (!this.patchMatches(frame, now, step)) stale();
+      const part = await this.within(step);
+      signal.throwIfAborted();
+      if (!this.patchMatches(frame, now, part)) stale();
     }
     await check();
     if (!item) return { frame };
