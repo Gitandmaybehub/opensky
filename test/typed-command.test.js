@@ -47,9 +47,9 @@ function loadCommand(t, Client, driver = {}, cursor) {
   stub("../app/codex", { Subscription: Client });
   const main = require.resolve("../app/main");
   t.after(() => delete require.cache[main]);
-  require("../app/main");
-  const [command] = ipcMain.listeners("command");
-  return command;
+  // The bar has no text box any more. Words arrive the way --ask sends them.
+  const { command } = require("../app/main");
+  return (_event, input) => command(input);
 }
 
 test("a late typed command failure cannot stop its replacement", async (t) => {

@@ -12,48 +12,25 @@
     <link rel="stylesheet" href="bar.css" />
   </head>
   <body>
-    <main id="bar" class="surface">
-      <form id="command">
+    <main id="bar">
+      <div id="row" class="surface">
         <img src="../assets/icon.svg" alt="" title="Drag to move Opensky" />
-        <canvas id="wave" hidden></canvas>
-        <i id="rec" hidden></i>
-        <input
-          id="prompt"
-          dir="auto"
-          placeholder="Ask Opensky…"
-          autocomplete="off"
-          spellcheck="false"
-          aria-label="Ask Opensky"
-        />
-        <span id="words" dir="auto" hidden></span>
-        <i id="mark" class="st" hidden></i>
-        <button id="carry" type="button" class="btn pri sm" hidden>
-          Carry on
-        </button>
-        <button
-          id="gear"
-          type="button"
-          class="rnd"
-          title="Settings"
-          aria-label="Settings"
-        ></button>
+        <div id="middle">
+          <canvas id="wave" hidden></canvas>
+          <i id="rec" hidden></i>
+          <i id="mark" class="st" hidden></i>
+          <span id="said" dir="auto">Opensky</span>
+        </div>
         <button
           id="go"
+          type="button"
           class="rnd mic"
           title="Start listening"
           aria-label="Start listening"
         ></button>
-        <button
-          id="stop"
-          type="button"
-          class="rnd stop"
-          title="Stop"
-          aria-label="Stop"
-          hidden
-        ></button>
-      </form>
-      <section id="sheet" hidden></section>
-      <section id="settings" hidden></section>
+      </div>
+      <section id="sheet" class="surface" hidden></section>
+      <section id="settings" class="surface" hidden></section>
     </main>
     <div id="live" class="sr" role="status"></div>
     <script src="i18n.js"></script>

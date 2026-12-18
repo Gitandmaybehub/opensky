@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'"
+    />
+    <title>Opensky words</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="words.css" />
+  </head>
+  <body class="medium">
+    <div id="pill" hidden>
+      <div id="text">
+        <p id="you" dir="auto" hidden></p>
+        <p id="status" dir="auto" hidden></p>
+        <div id="reply" dir="auto" hidden></div>
+        <p id="note" dir="auto" hidden></p>
+      </div>
+    </div>
+    <div id="live" class="sr" role="status"></div>
+    <script src="words.js"></script>
+  </body>
+</html>

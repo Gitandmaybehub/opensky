@@ -35,6 +35,7 @@
         --color-key-side: #7f9fc6;
         --color-daylight: #eef6ff;
         --color-on-light-2: #2b4a76;
+        --color-words: #000000eb;
         --size-display: 36px;
         --size-title: 26px;
         --size-heading: 17px;
@@ -42,6 +43,9 @@
         --size-body: 15px;
         --size-label: 14px;
         --size-caption: 13px;
+        --size-words-small: 15px;
+        --size-words-medium: 19px;
+        --size-words-large: 24px;
         --size-system: 12px;
         --space-1: 4px;
         --space-2: 8px;
@@ -612,26 +616,36 @@
       #dock .glass {
         background: var(--surface);
       }
+      /* the pill in daily use: always 240 by 42, one round button */
       #dock .bar {
         height: 42px;
-        border-radius: var(--radius-sheet);
+        border-radius: var(--radius-pill);
         gap: 9px;
         padding: 0 6px 0 7px;
         font-size: var(--size-label);
-        width: calc(var(--w) * 0.8px);
+        width: 240px;
+        margin: 0 auto;
       }
       #dock .bar > img {
         width: 28px;
         height: 28px;
         border-radius: var(--radius-small);
       }
-      #dock .bar canvas {
-        height: 26px;
-        width: 104px;
+      #dock .bar .mid {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 100%;
       }
-      #dock .bar.talk canvas,
-      #dock .bar.wait canvas {
-        width: 56px !important;
+      #dock .bar .mid canvas {
+        height: 26px;
+        width: 100%;
+        flex: 1;
+      }
+      #dock .bar.idle .t {
+        color: var(--color-text-2);
       }
       #dock .rnd {
         width: 30px;
@@ -639,6 +653,10 @@
       }
       #dock .rnd svg {
         width: 16px;
+      }
+      #dock .rnd:disabled {
+        background: var(--color-off);
+        opacity: 0.7;
       }
       #dock .bar .st {
         width: 20px;
@@ -648,52 +666,68 @@
         -webkit-mask: radial-gradient(circle, transparent 6.5px, #000 7px);
         mask: radial-gradient(circle, transparent 6.5px, #000 7px);
       }
-      .ask1 {
-        background: none;
-        border: 0;
-        outline: 0 !important;
-        color: #fff;
-        user-select: text;
-        -webkit-user-select: text;
-        width: 40px;
-      }
-      .ask1::placeholder {
-        color: var(--color-text-3);
-      }
-      #dock > .bar.idle:hover,
-      #dock > .bar.idle:focus-within {
-        --w: 400 !important;
-      }
-      .gearb {
-        transition:
-          width 0.3s var(--ease-out),
-          margin 0.3s var(--ease-out),
-          opacity 0.2s;
-      }
-      #dock > .bar .gearb {
-        width: 0;
-        margin-left: -9px;
-        opacity: 0;
-        overflow: hidden;
-      }
-      #dock > .bar:hover .gearb,
-      #dock > .bar:focus-within .gearb {
-        width: 30px;
-        margin-left: 0;
-        opacity: 1;
-      }
       #dock .sheet {
         border-radius: var(--radius-sheet);
         overflow: hidden;
         width: 352px;
-      }
-      #dock .sheet .bar {
-        width: auto;
+        margin-top: 6px;
       }
       #dock .sheet .btn {
         height: 36px;
         font-size: var(--size-label);
         padding: 0 12px;
+      }
+      /* words on the screen, under the pill or at the bottom */
+      .words {
+        position: absolute;
+        left: 50%;
+        top: 62px;
+        transform: translateX(-50%);
+        z-index: 19;
+        max-width: 560px;
+        width: max-content;
+        background: var(--color-words);
+        color: var(--color-text);
+        border-radius: var(--radius-sheet);
+        box-shadow:
+          0 6px 18px var(--color-shadow),
+          inset 0 0 0 1px var(--color-line);
+        padding: 12px 22px;
+        font-size: var(--size-words-medium);
+        font-weight: 560;
+        line-height: 1.4;
+        letter-spacing: -0.008em;
+      }
+      .words.small {
+        font-size: var(--size-words-small);
+      }
+      .words.large {
+        font-size: var(--size-words-large);
+      }
+      .words.bottom {
+        top: 560px;
+      }
+      .words .wt {
+        max-height: calc(1.4em * 9);
+        overflow: hidden;
+      }
+      .words .wt > * + * {
+        margin-top: 0.45em;
+      }
+      .words .you {
+        color: var(--color-text-2);
+      }
+      .words .dot {
+        display: inline-block;
+        width: 0.62em;
+        height: 0.62em;
+        border-radius: 50%;
+        background: var(--color-text);
+        margin-left: 0.18em;
+        vertical-align: -0.04em;
+      }
+      .words ol {
+        padding-left: 1.3em;
       }
       /* menu bar, tray, Dock */
       #tray {
@@ -3314,8 +3348,36 @@
       }
 
       /* ---------- pieces ---------- */
-      const bar = (st, txt = "", o = {}) =>
-        `<div class="bar glass ${st}" style="--w:${o.w || (st === "listen" ? 264 : 300)}">${img}${st === "listen" ? `<canvas class="rw"></canvas><span class="t"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "talk" ? `<span class="t caret">${txt}</span><canvas class="rw" style="width:76px"></canvas>` : st === "work" ? `<span class="t">${txt}</span><span class="st go"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "rec" ? `<span class="rdot"></span><span class="t">${txt}</span><button class="rnd stop" data-a="stop" aria-label="Stop recording">${I.stop}</button>` : st === "hold" ? `<span class="t">${txt}</span><button class="btn pri" data-m="${o.m || "work"}">${o.b || "Carry on"}</button>` : st === "miss" ? `<span class="t">${txt}</span><button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>` : st === "wait" ? `<span class="t">${txt}</span>${S.voice ? '<canvas class="rw" style="width:76px"></canvas>' : ""}<button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "ok" ? `<span class="t">${txt}</span><span class="st ok" style="margin-right:8px"></span>` : `<input class="t ask1" aria-label="Ask Opensky" placeholder="${txt || "Ask Opensky…"}" autocomplete="off" spellcheck="false">${o.close ? `<button class="rnd" data-m="idle" aria-label="Close">${I.close}</button>` : ""}${o.gear ? `<button class="rnd gearb" data-a="settings" aria-label="Settings">${I.gear}</button>` : ""}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`}</div>`;
+      // The pill: logo, the middle, one round button that never moves. It is
+      // always 240 by 42 in the app, so the --w option is ignored there.
+      const bar = (st, txt = "", o = {}) => {
+        const stop = `<button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>`;
+        const off = S.voice === false;
+        const mid =
+          {
+            listen: '<canvas class="rw"></canvas>',
+            talk: '<canvas class="rw"></canvas>',
+            work: `<span class="st go"></span><span class="t">${txt}</span>`,
+            rec: `<span class="rdot"></span><span class="t">${txt}</span>`,
+            wait: `<span class="t">${txt}</span>`,
+            ok: `<span class="st ok"></span><span class="t">${txt}</span>`,
+          }[st] ??
+          `<span class="t ph">${off ? "Voice is off" : txt || "Opensky"}</span>`;
+        const rest = !["listen", "talk", "work", "rec", "wait", "ok"].includes(
+          st,
+        );
+        const button = rest
+          ? `<button class="rnd mic" data-a="mic" aria-label="Start listening" ${off ? "disabled" : ""}>${I.mic}</button>`
+          : stop;
+        const pill = `<div class="bar glass ${rest ? "idle" : st}" style="--w:${o.w || 300}">${img}<div class="mid">${mid}</div>${button}</div>`;
+        // While someone talks, their words type out under the pill.
+        return st === "talk"
+          ? pill + words(`<p class="you t">${txt}</p>`)
+          : pill;
+      };
+      // Words on the screen: what you said, then the reply typing out.
+      const words = (html, o = {}) =>
+        `<div class="words ${o.size || "medium"}${o.bottom ? " bottom" : ""}"><div class="wt">${html}</div></div>`;
       const dock = (h) => {
         const d = $("#dock");
         if (h == null) return d.classList.add("up");
@@ -3390,7 +3452,7 @@
                 $("#wb").innerHTML = bar("ok", a, { w: 420 });
                 await sleep(1700);
                 $("#wb").innerHTML = bar("talk", "", { w: 420 });
-                await say(n, (t) => ($("#wb .t").textContent = t));
+                await say(n, (t) => ($("#wb .words .t").textContent = t));
               }
           });
         },
@@ -3606,7 +3668,7 @@
             ][p];
           $("#coach .proto")?.remove();
           dock(bar("talk", "", { w: 430 }));
-          await say(q, (t) => ($("#dock .t").textContent = t));
+          await say(q, (t) => ($("#dock .words .t").textContent = t));
           let c;
           const miss = (p === 1 ? ["scr"] : ["scr", "ctl"]).find(off);
           if (miss) {
@@ -3733,24 +3795,53 @@
           if (m !== "settings") S.page = "main";
           if (S.mode === "settings") $("#menu").hidden = true;
           ({
-            idle: () => dock(bar("idle", "", { gear: 1 })),
+            idle: () => dock(bar("idle")),
             listen() {
               dock(bar("listen"));
               talk = true;
             },
-            work: () => dock(bar("work", "Reading your budget", { w: 340 })),
+            work: () => dock(bar("work", "Reading your budget")),
             reply: () => {
               $("#over1").insertAdjacentHTML(
                 "beforeend",
                 '<i class="ring"></i>',
               );
               dock(
-                sheet(
-                  bar("idle", "Ask a follow-up…"),
-                  "You’re <b>$205 over</b> this month. Nearly all of it is groceries and eating out.",
-                ),
+                bar("listen") +
+                  words(
+                    "<p>You’re <b>$205 over</b> this month. Nearly all of it is groceries and eating out.</p>",
+                  ),
+              );
+              talk = true;
+            },
+            typing: () => {
+              dock(
+                bar("work", "Answering") +
+                  words(
+                    '<p>You’re <b>$205 over</b> this month. Nearly all of it is gro<i class="dot"></i></p>',
+                  ),
               );
             },
+            you: () => {
+              dock(
+                bar("listen") +
+                  words(
+                    '<p class="you">Where did I go over budget this month?</p>',
+                  ),
+              );
+              talk = true;
+            },
+            bottom: () => {
+              dock(
+                bar("listen") +
+                  words(
+                    "<p>You’re <b>$205 over</b> this month. Nearly all of it is groceries and eating out.</p>",
+                    { bottom: 1, size: "large" },
+                  ),
+              );
+              talk = true;
+            },
+            note: () => dock(bar("idle") + words("<p>Stopped.</p>")),
             approve: () =>
               go(async () => {
                 const ok = await ask(
@@ -3760,7 +3851,7 @@
                 );
                 if (S.mode !== "approve") return;
                 if (ok) {
-                  dock(bar("ok", "Sent to Sam", { w: 250 }));
+                  dock(bar("ok", "Sent to Sam"));
                   await sleep(2200);
                   if (S.mode === "approve") V.daily("idle");
                 } else
@@ -3781,17 +3872,21 @@
             settings: () => dock(PAGES[S.page || "main"]()),
             long: () =>
               dock(
-                sheet(
-                  bar("idle", "Ask a follow-up…"),
-                  `<div class="long" tabindex="0"><p>You’re <b>$205 over budget</b> in December. Two rows explain it.</p><ol><li>Groceries: $742 against $600, so $142 over.</li><li>Eating out: $391 against $250, so $141 over.</li></ol><p>Transport and fun came in $78 under, which hides some of it.</p><p>To get back on track, take $100 off each of those two next month. That still leaves more for groceries than you planned in December.</p><p>I can add a January column with those numbers if you like. I’ll show you before I change anything.</p></div>`,
+                bar("idle") +
+                  words(
+                    `<p>You’re <b>$205 over budget</b> in December. Two rows explain it.</p><ol><li>Groceries: $742 against $600, so $142 over.</li><li>Eating out: $391 against $250, so $141 over.</li></ol><p>Transport and fun came in $78 under, which hides some of it.</p><p>To get back on track, take $100 off each of those two next month. That still leaves more for groceries than you planned in December.</p>`,
+                  ),
+              ),
+            rec: () => dock(bar("rec", "Recording, 0:04 of 0:10")),
+            paused: () =>
+              dock(
+                note(
+                  "Paused. You took over.",
+                  "Opensky waits until you’re done.",
+                  b1("Stop", 'data-m="idle"') + b2("Carry on", 'data-m="work"'),
                 ),
               ),
-            rec: () => dock(bar("rec", "Recording, 0:04 of 0:10", { w: 380 })),
-            paused: () =>
-              dock(bar("hold", "Paused. You took over.", { w: 390 })),
-            missed: () =>
-              dock(bar("miss", "Didn’t catch that. Try again?", { w: 350 })),
-            saved: () => dock(bar("ok", "Saved to Movies", { w: 280 })),
+            saved: () => dock(bar("ok", "Saved to Movies")),
             getting: () =>
               dock(
                 note(
@@ -3998,7 +4093,7 @@
         },
       };
       const sheet = (b, x) =>
-        `<div class="glass sheet">${b}<div class="body in">${x}</div></div>`;
+        `${b}<div class="glass sheet"><div class="body in">${x}</div></div>`;
       const note = (h, p, btns = "", extra = "", top = "idle") =>
         sheet(
           bar(top),
@@ -4026,8 +4121,11 @@
               e.stopPropagation();
               e.target.remove();
               go(async () => {
-                const x = $("#dock .t");
-                x.className = "t caret";
+                $("#dock").insertAdjacentHTML(
+                  "beforeend",
+                  words('<p class="you t"></p>'),
+                );
+                const x = $("#dock .words .t");
                 await say("Allow", (w) => (x.textContent = w));
                 $("#yes")?.classList.add("hit");
                 await sleep(260);
@@ -4197,7 +4295,7 @@
       const PAGES = {
         main() {
           const bad = off("mic") || off("ctl") || off("scr");
-          return `<div class="glass sheet">${bar("idle", "", { close: 1 })}<div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live || (S.ai === "ChatGPT" && S.set.away) ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
+          return `${bar("idle")}<div class="glass sheet"><div class="ph2"><span>Settings</span><button class="x" data-m="idle" aria-label="Close">${I.close}</button></div><div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live || (S.ai === "ChatGPT" && S.set.away) ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("On screen", "", ["Medium", "Small", "Large"][S.set.wsize || 0], 'data-pg="onscreen"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
             "Show Opensky in",
             "",
             `<span class="where" role="group" aria-label="Show Opensky in">${[
@@ -4265,7 +4363,7 @@
         voice() {
           return page(
             "Voice",
-            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when Opensky opens", "", sw(S.set.auto !== false, "auto", "Start listening when Opensky opens"))}${
+            `${line("Voice", "", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when Opensky opens", "", sw(S.set.auto !== false, "auto", "Start listening when Opensky opens"))}${line("Keep listening after each request", "", sw(S.set.keep !== false, "keep", "Keep listening after each request"))}${
               S.ai === "ChatGPT"
                 ? line(
                     `Turn speech into text on ${here()}`,
@@ -4280,6 +4378,39 @@
                   )
                 : `<p class="tip">${S.live ? `${S.ai} hears you directly while Live conversation is on.` : `Speech is turned into text on ${here()}. The sound is never saved or sent.`}</p>`
             }`,
+          );
+        },
+        onscreen() {
+          const size = ["medium", "small", "large"][S.set.wsize || 0];
+          return page(
+            "On screen",
+            `${line(
+              "Text size",
+              "",
+              seg(
+                "wsize2",
+                [
+                  ["small", "Small"],
+                  ["medium", "Medium"],
+                  ["large", "Large"],
+                ],
+                size,
+              ),
+            )}${line("Show my words while I talk", "", sw(S.set.mine !== false, "mine", "Show my words while I talk"))}${line(
+              "Replies stay",
+              "",
+              seg(
+                "stay",
+                [
+                  ["while", "A while"],
+                  ["click", "Until I click"],
+                ],
+                S.set.stay || "while",
+              ),
+            )}<div class="lab">Where</div>${pick("place", [
+              ["Under the button", ""],
+              ["Bottom of the screen", ""],
+            ])}${line("Keep the button on screen", "", sw(S.set.button !== false, "button", "Keep the button on screen"))}<div class="two" style="padding:10px 0 8px">${b1("Reset", 'data-a="wreset"')}</div>`,
           );
         },
         lang() {
@@ -4352,7 +4483,7 @@
         more() {
           return page(
             "More",
-            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Opensky should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
+            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Opensky should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${mac() ? line("Work in the background", "Your mouse and the app in front stay yours", sw(S.set.bg !== false, "bg", "Work in the background")) : ""}${line("Let other apps send requests", `Agents on ${here()} can ask Opensky with <span style="white-space:nowrap">--ask</span>`, sw(S.set.agents, "agents", "Let other apps send requests"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
           );
         },
         cmds() {
@@ -4936,7 +5067,10 @@
           $("#view .proto").remove();
           go(async () => {
             dock(bar("talk", "", { w: 300 }));
-            await say("Scroll down", (t) => ($("#dock .t").textContent = t));
+            await say(
+              "Scroll down",
+              (t) => ($("#dock .words .t").textContent = t),
+            );
             $("#sc").style.transform = "translateY(-294px)";
             dock(bar("ok", "Scrolled down", { w: 250 }));
             await sleep(700);
@@ -5047,7 +5181,6 @@
         openbar() {
           if (S.step !== "daily") return;
           V.daily("idle");
-          $(".ask1").focus({ preventScroll: true });
         },
         quit() {
           menu();
@@ -5078,6 +5211,18 @@
         mic: () =>
           S.step === "daily" && V.daily(off("mic") ? "blocked" : "listen"),
         stop: () => S.step === "daily" && V.daily("idle"),
+        wreset() {
+          for (const k of [
+            "wsize",
+            "wsize2",
+            "mine",
+            "stay",
+            "place",
+            "button",
+          ])
+            delete S.set[k];
+          V.daily("settings");
+        },
       };
       document.addEventListener("click", (e) => {
         const b = e.target.closest("button");
@@ -5116,6 +5261,8 @@
         if (b.dataset.seg) {
           const [k, v] = b.dataset.seg.split(":");
           S.set[k] = v;
+          if (k === "wsize2")
+            S.set.wsize = ["medium", "small", "large"].indexOf(v);
           return V.daily("settings");
         }
         if (b.dataset.flip) {
@@ -5126,7 +5273,14 @@
             S.live = !S.live;
             S.model = S.pair[S.live ? 0 : 1];
           } else
-            S.set[k] = ["daily", "auto"].includes(k)
+            S.set[k] = [
+              "daily",
+              "auto",
+              "keep",
+              "mine",
+              "button",
+              "bg",
+            ].includes(k)
               ? S.set[k] === false
               : !S.set[k];
           return V.daily("settings");
@@ -5205,19 +5359,6 @@
       });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && !$("#menu").hidden) return V.daily(S.mode);
-        if (
-          e.key === "Enter" &&
-          e.target.matches(".ask1") &&
-          e.target.value.trim()
-        ) {
-          if (S.step === "practice") return A.do();
-          if (S.step === "daily")
-            return go(async () => {
-              V.daily("work");
-              await sleep(1500);
-              if (S.mode === "work") V.daily("reply");
-            });
-        }
         if (
           S.step === "shortcut" &&
           e.code === "Space" &&
@@ -5625,31 +5766,19 @@
             [
               "bar",
               "Idle",
-              "240 by 42. Widens when pointed at.",
+              "240 by 42, always. One round button, in the same place in every state.",
               () => mode("idle"),
-            ],
-            [
-              "bar-typing",
-              "Typing",
-              "Settings appears only now.",
-              () => {
-                mode("idle");
-                $("#dock .bar").style.setProperty("--w", "400", "important");
-                $(".gearb").style.cssText =
-                  "width:30px;margin-left:0;opacity:1";
-                $(".ask1").value = "Where did I go over?";
-              },
             ],
             [
               "bar-listening",
               "Listening",
-              "The ridge follows the voice.",
+              "The ridge follows the voice. The button is Stop.",
               () => mode("listen"),
             ],
             [
               "bar-working",
               "Working",
-              "Says what it is doing, with Stop always there.",
+              "Says what it is doing, with Stop in the same place.",
               () => mode("work"),
             ],
             [
@@ -5668,18 +5797,6 @@
               () => mode("saved"),
             ],
             [
-              "bar-reply",
-              "Reply",
-              "Answers, and points at the evidence.",
-              () => mode("reply"),
-            ],
-            [
-              "bar-long",
-              "Long reply",
-              "Grows to a limit, then scrolls.",
-              () => mode("long"),
-            ],
-            [
               "bar-recording",
               "Recording",
               "The only red in Opensky.",
@@ -5688,14 +5805,49 @@
             [
               "bar-paused",
               "Paused",
-              "Typing takes control back. Moving the mouse doesn’t.",
+              "Typing takes control back. A notice offers Stop or Carry on.",
               () => mode("paused"),
             ],
+          ],
+        ],
+        [
+          "Words on the screen",
+          [
             [
-              "bar-missed",
-              "Didn’t catch that",
-              "No error, just another go.",
-              () => mode("missed"),
+              "words-you",
+              "Your words",
+              "What Opensky heard, while you talk.",
+              () => mode("you"),
+            ],
+            [
+              "words-typing",
+              "Reply typing out",
+              "Letter by letter, with a dot after the last one.",
+              () => mode("typing"),
+            ],
+            [
+              "words-reply",
+              "Reply",
+              "Stays a while, or until clicked.",
+              () => mode("reply"),
+            ],
+            [
+              "words-long",
+              "Long reply",
+              "Nine lines at most, then it scrolls.",
+              () => mode("long"),
+            ],
+            [
+              "words-bottom",
+              "At the bottom, large",
+              "Where and how big are choices in Settings.",
+              () => mode("bottom"),
+            ],
+            [
+              "words-note",
+              "A short note",
+              "Leaves by itself after four seconds.",
+              () => mode("note"),
             ],
           ],
         ],
@@ -5811,6 +5963,12 @@
               "Voice",
               "On or off, the language, and where the sound goes.",
               () => sett("voice"),
+            ],
+            [
+              "settings-onscreen",
+              "On screen",
+              "Text size, your own words, how long replies stay and where.",
+              () => sett("onscreen"),
             ],
             [
               "settings-voice-chatgpt",

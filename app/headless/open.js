@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { promisify } = require("node:util");
-const { folders, programs } = require("../commands");
+const { folders, programs, macApps } = require("../commands");
 const { windowsApps, openWindowsApp } = require("../windows-apps");
 
 const folderNames = {
@@ -56,6 +56,8 @@ function createOpen({
     // The same allowlisted launcher as the app, so validate() and open agree.
     if (platform === "win32" && windowsApps.includes(name))
       return openApp(name);
+    if (mac && Object.hasOwn(macApps, name))
+      return void (await exec(launcher, ["-a", macApps[name]]));
     if (!Object.hasOwn(programs, name)) throw Error("Unsupported app");
     if (platform === "linux") return driver.launch(name);
     const target = programs[name][mac ? 0 : 1];

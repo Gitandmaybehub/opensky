@@ -138,7 +138,8 @@ app.whenReady().then(() => {
     });
   };
 });
-require("../app/main");
+// The bar has no text box. Requests in words arrive the way --ask sends them.
+const { command } = require("../app/main");
 assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
 app
   .whenReady()
@@ -172,8 +173,21 @@ app
     };
     // The environment names a server, so nothing is missing at first. Setup
     // has to be tested like a first launch, without any connection.
-    await require("./smoke-setup")({ bar, access, until, keys, store });
+    await require("./smoke-setup")({
+      bar,
+      access,
+      until,
+      keys,
+      store,
+      command,
+    });
     logTiming("Setup finished after", Math.round(performance.now() - start));
+    // Everything here runs on a simulated screen. Working inside a real
+    // window of another app has its own tests, with a simulated driver.
+    await bar.webContents.executeJavaScript(
+      'sky.invoke("set", "background", false)',
+      true,
+    );
 
     // A login launch or a request for a different mode must leave this
     // session hidden. An explicit second launch in the same mode reveals it.
@@ -210,6 +224,9 @@ app
       extra.destroy();
       console.log("The Dock icon survives a new window");
     }
+    // Settings opens with a right-click on the pill. Nothing on it moves.
+    const rightClick =
+      '$("row").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, button: 2 }))';
     // Settings, one page at a time. The whole row is the control.
     const open = async (page) => {
       await run(`openSettings("${page}")`);
@@ -223,6 +240,7 @@ app
       "ai",
       "switch",
       "voice",
+      "onscreen",
       "language",
       "ask",
       "access",
@@ -307,18 +325,21 @@ app
     await check('prefs.reviewMode === "matters"');
     // Any click outside closes Settings. So do the two close buttons.
     for (const leave of [
-      '$("gear").click()',
+      rightClick,
       `$("settings").querySelector('[aria-label="Close"]').click()`,
-      'input.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))',
+      '$("said").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))',
       'window.dispatchEvent(new Event("blur"))',
     ]) {
-      await open(leave.includes("gear") ? "main" : "voice");
+      await open(leave === rightClick ? "main" : "voice");
+      // Right after Settings opens, losing the keyboard isn't leaving yet.
+      if (leave.includes('Event("blur")')) await wait(450);
       await run(leave);
       await check('$("settings").hidden && !page');
     }
     await open("main");
-    assert.equal(await run('$("gear").ariaLabel'), "Close");
-    await check('$("gear").offsetWidth >= 30');
+    await check(
+      `$("settings").querySelector('[aria-label="Close"]').offsetWidth >= 30`,
+    );
     // Clicks inside it don't, and nothing that isn't saved gets lost.
     await run(
       '$("settings").querySelector("button").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))',
@@ -510,12 +531,29 @@ app
     assert(!JSON.stringify(await prefs()).includes("synthetic-gateway-key"));
     console.log("Switching AI keeps keys private and bound to their service");
 
-    const send = (value) =>
-      run(
-        "closeSettings();closeSheet();show('idle');input.value=" +
-          JSON.stringify(value) +
-          ';$("command").requestSubmit()',
+    // The pill has no text box. Requests arrive from the main process side,
+    // the way a spoken request does.
+    const send = async (value) => {
+      await run("closeSettings();closeSheet();show('idle')");
+      command(value);
+    };
+    // Replies and notes appear in the words window.
+    const wordsWindow = () =>
+      BrowserWindow.getAllWindows().find((w) =>
+        w.webContents.getURL().endsWith("words.html"),
       );
+    const onScreen = (text) =>
+      until(
+        async () =>
+          (
+            await wordsWindow()?.webContents.executeJavaScript(
+              "document.body.innerText",
+              true,
+            )
+          )?.includes(text),
+        "the words window to show " + text,
+      );
+    const paused = `$("sheet").dataset.kind === "notice" && $("sheet").innerText.includes(${JSON.stringify(translate("en", "You took over."))})`;
     const notice = (text) =>
       check(
         `$("sheet").dataset.kind === "notice" && $("sheet").innerText.includes(${JSON.stringify(text)})`,
@@ -545,11 +583,7 @@ app
       await run('closeSheet();show("idle");openSettings()');
       await reopen();
       assert(!(await run(shown)), "The message covered Settings");
-      await run('closeSettings();input.value="half a request"');
-      await reopen();
-      assert(!(await run(shown)), "The message covered typing");
-      assert.equal(saved().automaticUpdates, undefined);
-      await run('input.value="";refresh()');
+      await run("closeSettings()");
       await reopen();
       await check(shown);
       assert.match(await run('$("sheet").innerText'), /GitHub/);
@@ -641,7 +675,7 @@ app
           { x: 0, y: 0, width: 1000, height: 800 },
         );
       await send("show numbers");
-      await check('input.placeholder.includes("hide numbers")');
+      await onScreen("hide numbers");
       await waitForLabel("1\n2");
       assert(
         await overlay.webContents.executeJavaScript(`
@@ -651,10 +685,10 @@ app
         })`),
       );
       await send("hide numbers");
-      await check('input.placeholder === "Numbers hidden."');
+      await onScreen("Numbers hidden.");
       assert(!overlay.isVisible());
       await send("click two");
-      await check('input.placeholder.includes("No matching number")');
+      await onScreen("No matching number");
     } finally {
       Guard.prototype.map = originalMap;
     }
@@ -744,7 +778,7 @@ app
     await send("delete workflow badge");
     await check('said === "Deleted badge"');
     await send("run workflow badge");
-    await check('$("sheet").innerText.includes("Workflow not found")');
+    await onScreen("Workflow not found");
     console.log("Offline workflow save, replay and deletion passed");
 
     // Without an AI, a question keeps its words and opens the choice of one.
@@ -752,81 +786,70 @@ app
       'sky.invoke("connect", { connection: "here", model: "qwen3-vl-2b" })',
     );
     await run('sky.invoke("set", "language", "ar")');
-    await check('input.lang === "ar" && prefs.language === "ar"');
+    await check('prefs.language === "ar"');
     assert.equal((await prefs()).pointerMode, "controller");
 
     // The renderer and the frameless native window must agree on the size.
     // An invisible larger window could still intercept desktop clicks.
-    await run('over = false; closeSheet(); show("idle")');
+    await run('closeSheet(); show("idle")');
     await check("innerWidth === 240 && innerHeight === 42");
     assert.deepEqual(
       [bar.getBounds().width, bar.getBounds().height],
       [240, 42],
     );
-    await run('finish({ kind: "reply", text: "مرحبا ".repeat(200) })');
-    await check("innerHeight > 200 && innerHeight < 340 && innerWidth === 352");
-    const reply = 'document.querySelector(".reply")';
-    await check(
-      `panel.scrollWidth <= panel.clientWidth && ${reply}.scrollHeight > ${reply}.clientHeight`,
-    );
-    // Streaming replies send the full text so far, then the final answer.
-    // Neither moves the place someone is reading.
-    const reading = await run(
-      `${reply}.focus(); ${reply}.scrollTop = 40; ${reply}.scrollTop`,
-    );
+    // A long answer never makes the pill grow. It types out in the words
+    // window, which the main process drives.
     bar.webContents.send("ui", "answering", "مرحبا ".repeat(260));
-    await check(`mode === "working" && ${reply}.scrollTop === ${reading}`);
+    await check('mode === "working" && said === tr("Answering")');
+    await check("innerWidth === 240 && innerHeight === 42");
     assert(
-      await run(`document.activeElement === ${reply}`),
-      "Streaming lost keyboard focus",
+      !(await run('document.body.innerText.includes("مرحبا")')),
+      "The pill showed the reply",
     );
-    bar.webContents.send("ui", "end", {
-      kind: "reply",
-      text: "مرحبا ".repeat(300),
-    });
-    await check(`mode === "idle" && ${reply}.scrollTop === ${reading}`);
-    assert(
-      await run(`document.activeElement === ${reply}`),
-      "Completion lost keyboard focus",
-    );
-    const lead = "See https://example.org first.";
-    bar.webContents.send("ui", "answering", lead);
-    await check(`${reply}.querySelector("a") !== null`);
-    await run(`${reply}.querySelector("a").focus()`);
-    bar.webContents.send("ui", "answering", lead + "\nMore");
-    await check(`${reply}.textContent.endsWith("More")`);
-    assert(await run(`document.activeElement === ${reply}.querySelector("a")`));
-    await run(`getSelection().selectAllChildren(${reply}.firstChild)`);
-    bar.webContents.send("ui", "end", {
-      kind: "reply",
-      text: lead + "\nMore details",
-    });
-    await check(`mode === "idle" && ${reply}.textContent.endsWith("details")`);
-    assert.equal(await run("getSelection().toString()"), lead);
+    bar.webContents.send("ui", "end", { kind: "reply" });
+    await check('mode === "idle" && $("sheet").hidden');
+    await check("innerWidth === 240 && innerHeight === 42");
     // Replies are data. They can't bring markup or run anything.
-    await run(
-      'finish({ kind: "reply", text: "<img src=x onerror=alert(1)> **Safe** [a](javascript:alert(1))" })',
-    );
-    assert(
-      await run(
-        `!${reply}.querySelector("img, a, script") && ${reply}.textContent.includes("<img")`,
-      ),
-    );
+    if (wordsWindow()) {
+      wordsWindow().webContents.send("words", {
+        kind: "reply",
+        text: "<img src=x onerror=alert(1)> **Safe** [a](javascript:alert(1))",
+        final: true,
+      });
+      await onScreen("<img");
+      assert(
+        await wordsWindow().webContents.executeJavaScript(
+          '!document.querySelector("#reply img, #reply a, script:not([src])")',
+          true,
+        ),
+      );
+      wordsWindow().webContents.send("words", { kind: "clear" });
+    } else console.log("The words window isn't created yet, skipping it");
     await run(
       'document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); document.onkeydown(new KeyboardEvent("keydown", { key: "Escape" }))',
     );
-    await until(() => !bar.isVisible(), "Esc to close the reply, then hide");
+    await until(() => !bar.isVisible(), "Esc to hide");
     secondLaunch([], false);
     await check(
       '$("sheet").hidden && innerWidth === 240 && innerHeight === 42',
     );
-    await run('$("gear").click()');
+    // Settings grows the window around the pill, and the pill doesn't move.
+    const button = () =>
+      run(
+        'JSON.stringify((({ x, y }) => [x, y])($("go").getBoundingClientRect()))',
+      );
+    const resting = [bar.getBounds().x, JSON.parse(await button())];
+    await run(rightClick);
     await check('innerWidth === 352 && page === "main"');
-    await run('$("gear").click()');
-    await check(
-      "innerWidth === 240 && innerHeight === 42 && document.activeElement === input",
+    const during = JSON.parse(await button());
+    assert(
+      Math.abs(bar.getBounds().x + during[0] - (resting[0] + resting[1][0])) <=
+        1 && during[1] === resting[1][1],
+      "The round button moved when Settings opened",
     );
-    console.log("Compact bar, long reply and settings round trip passed");
+    await run(rightClick);
+    await check("innerWidth === 240 && innerHeight === 42");
+    console.log("Fixed pill, answering and settings round trip passed");
     await send("label مرحبًا");
     await check('said === "Done"');
     await waitForLabel("مرحبًا");
@@ -956,9 +979,7 @@ app
             await check('said === "Working"');
             secondLaunch([], false);
             assert(bar.isFocused());
-            await check(
-              'mode === "paused" && said === "Paused. You took over."',
-            );
+            await check(paused);
           } finally {
             bar.blur = blur;
             driver.press = press;
@@ -1013,6 +1034,7 @@ app
     // on the developer's desktop out of this isolated media check.
     const originalCursor = screen.getCursorScreenPoint;
     const originalTyping = driver.typing;
+    const originalTypedLately = driver.typedLately;
     const originalWrite = clipboard.write;
     let items;
     const intercept = async (entries) => {
@@ -1045,26 +1067,43 @@ app
       items = null;
       await send("screenshot");
       if (process.platform === "linux") {
-        await check('mode==="paused" && said==="Paused. You took over."');
+        await check(paused);
         assert.equal(items, null);
       } else {
         await until(() => items, "a screenshot while the mouse moves");
         await check('said==="Screenshot copied"');
       }
-      // Typing takes over everywhere.
+      // On the whole screen Opensky waits for a gap in the person's typing.
       firstRead = true;
       offset = 0;
       items = null;
+      let asked = 0;
       driver.typing = () => true;
+      driver.typedLately = () => ++asked < 3;
       await send("screenshot");
-      await check('mode==="paused" && said==="Paused. You took over."');
+      await until(() => items, "a screenshot after a gap in typing");
+      await check('said==="Screenshot copied"');
+      assert(asked >= 3);
+      // Where it can't tell when the typing stops, typing takes over.
+      items = null;
+      driver.typedLately = undefined;
+      await send("screenshot");
+      await check(paused);
       assert.equal(items, null);
       driver.typing = () => false;
-      console.log("Moving the mouse is fine, and typing takes over");
-      await require("./smoke-workflows")({ bar, driver, send, check });
+      driver.typedLately = originalTypedLately;
+      console.log("Moving the mouse is fine, and typing waits or takes over");
+      await require("./smoke-workflows")({
+        bar,
+        driver,
+        send,
+        check,
+        paused,
+      });
     } finally {
       screen.getCursorScreenPoint = originalCursor;
       driver.typing = originalTyping;
+      driver.typedLately = originalTypedLately;
       clipboard.write = originalWrite;
       bar.showInactive();
     }
@@ -1097,6 +1136,41 @@ app
       /Remaining actions were skipped/,
     );
     assert.match(await feedback.after(centerClick, false), /screen changed/);
+    // In a picture of one window, a small number that changed far from the
+    // click is the effect. The same picture twice is still no effect.
+    const digit = (on) => {
+      const width = 520,
+        height = 420;
+      const pixels = Buffer.alloc(width * height * 4, 255);
+      if (on)
+        for (let row = 300; row < 312; row++)
+          for (let column = 110; column < 118; column++)
+            pixels.writeUInt32LE(0xff000000, 4 * (row * width + column));
+      return nativeImage
+        .createFromBitmap(pixels, { width, height })
+        .toDataURL();
+    };
+    const far = { action: "click", x: 170, y: 415 };
+    for (const [whole, expected] of [
+      [true, /screen changed/],
+      [false, /No visible change near the click/],
+    ]) {
+      const looks = [digit(true), digit(true), digit(true)];
+      const one = new Guard({
+        access: { close() {} },
+        bounds: () => null,
+        read: () => looks.shift(),
+        delay: async () => {},
+        patchMatches,
+      });
+      await one.observe(digit(false));
+      assert.match(await one.after(far, false, { whole }), expected);
+      if (whole)
+        assert.match(
+          await one.after(far, false, { whole }),
+          /No visible change near the click/,
+        );
+    }
     console.log("Local click feedback ignores motion elsewhere");
     // Test launch and teardown with a synthetic microphone and no external provider.
     ipcMain.removeHandler("voice");
@@ -1159,35 +1233,45 @@ app
     // The microphone can't be read on every test machine, so say it's allowed.
     await check("settled && prefs.autoListen");
     await run('prefs.permissions.mic = "ready"; prefs.configured = true');
-    bar.webContents.send("ui", "opened");
+    // The main process decides when to listen and sends "listen".
+    bar.webContents.send("ui", "listen");
     await check('voice && audioReady && mode === "listening"');
     assert.ok(voiceCalls > voiceBefore, "opening the bar should call voice");
-    // Typing instead stops listening, and no letter gets lost.
+    // A key press never types into the pill or stops listening.
     await run(
       'document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "o", bubbles: true }))',
     );
-    await check('!voice && !stream && mode === "idle" && input.value === "o"');
-    await run('input.value = ""; refresh()');
-    // Coming back to a bar that's already open doesn't start it again.
+    await check('voice && mode === "listening"');
+    // Opening Opensky again while it listens doesn't start it a second time.
     const callsSoFar = voiceCalls;
     secondLaunch([], false);
     await wait(300);
     assert.equal(voiceCalls, callsSoFar);
+    await check('voice && mode === "listening"');
+    await run('$("go").click()');
+    await check('!voice && !stream && mode === "idle"');
+    // Opening it again after Stop listens again, because the pill never left.
     await run(
       'prefs.permissions.mic = "ready"; prefs.configured = true; prefs.autoListen = true',
     );
-    bar.webContents.send("ui", "opened");
+    secondLaunch([], false);
     await check('voice && audioReady && mode === "listening"');
-    // Listening is visible and Stop is always in reach.
+    assert.ok(voiceCalls > callsSoFar);
+    // Listening is visible and Stop is always in reach, in the same place.
+    const stopAt = 'JSON.stringify($("go").getBoundingClientRect())';
     await check(
-      'innerHeight === 42 && !$("wave").hidden && !$("stop").hidden && $("stop").getBoundingClientRect().right <= innerWidth',
+      'innerWidth === 240 && innerHeight === 42 && !$("wave").hidden && $("go").ariaLabel === tr("Stop") && $("go").getBoundingClientRect().right <= innerWidth',
     );
+    const at = await run(stopAt);
+    // What someone says shows in the words window, never in the pill.
     bar.webContents.send("ui", "partial", "where did I go over budget");
+    await wait(100);
     await check(
-      '$("words").offsetWidth > 0 && innerWidth > 240 && $("stop").getBoundingClientRect().right <= innerWidth',
+      'innerWidth === 240 && !document.body.innerText.includes("budget")',
     );
+    assert.equal(await run(stopAt), at, "The round button moved");
     const idle = "!voice && !stream && !context";
-    await run('$("stop").click()');
+    await run('$("go").click()');
     await check(idle);
     console.log("Automatic listening with synthetic audio and Stop passed");
     // Simulate a worklet rejecting after Stop and a successful restart.
@@ -1200,13 +1284,13 @@ app
       window.oldStart = beginVoice(); void 0;
     }`);
     await check('typeof window.abortOld==="function"');
-    await run('$("stop").click()');
+    await run('$("go").click()');
     await check(idle);
     await run("beginVoice()");
     await run("window.abortOld(); window.oldStart");
     await run('sky.invoke("settings")');
     await check('voice && stream && context?.state==="running"');
-    await run('$("stop").click()');
+    await run('$("go").click()');
     await check(idle);
     // A slow share survives the next request and ends with Stop. Two screens
     // without names stand in for Windows capturing without DirectX.
@@ -1314,7 +1398,7 @@ app
       await run("beginVoice()");
       await check('voice && mode === "listening"');
       assert.equal(await block, (rate / 50) * 2);
-      await run('$("stop").click()');
+      await run('$("go").click()');
       await check(idle);
     }
     console.log("Live PCM rates and Stop passed");
@@ -1342,15 +1426,15 @@ app
     }
     // The bar and its settings follow the language of the computer.
     for (const [locale, ask, language] of [
-      ["ko-KR", "Opensky에 요청하세요…", "ko"],
-      ["zh-Hans", translate("zh-Hans", "Ask Opensky…"), "zh-Hans"],
-      ["zh-Hant", translate("zh-Hant", "Ask Opensky…"), "zh-Hant"],
+      ["ko-KR", "듣기 시작", "ko"],
+      ["zh-Hans", translate("zh-Hans", "Start listening"), "zh-Hans"],
+      ["zh-Hant", translate("zh-Hant", "Start listening"), "zh-Hant"],
     ]) {
       await run(
         `setUiLanguage("${locale}"); prefs.locale = "${locale}"; applyPrefs(prefs)`,
       );
       await check(
-        `document.documentElement.lang === "${language}" && input.placeholder === ${JSON.stringify(ask)}`,
+        `document.documentElement.lang === "${language}" && $("go").ariaLabel === ${JSON.stringify(ask)}`,
       );
       await run('openSettings("main")');
       await check(

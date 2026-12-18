@@ -4,9 +4,11 @@ const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
-const { verifyPrograms } = require("../scripts/verify-programs");
-const { files, model } = require("../app/whisper");
-const { program } = require("../app/on-device");
+const {
+  verifyPrograms,
+  programFolders,
+} = require("../scripts/verify-programs");
+const { model } = require("../app/whisper");
 const { build } = require("../package.json");
 
 const digest = createHash("sha256").update("model").digest("hex");
@@ -14,10 +16,9 @@ for (const [platform, key] of [
   ["darwin", "mac"],
   ["win32", "win"],
 ]) {
-  const folders = {
-    whisper: files(platform),
-    llama: [program(platform), "LICENSE"],
-  };
+  const folders = programFolders(platform);
+  // Only a Mac ships the driver for working in a background window.
+  assert.equal("cua" in folders, platform === "darwin");
   test(`${key} packages only the expected speech and model files`, (t) => {
     const root = fs.mkdtempSync(join(tmpdir(), "opensky-programs-"));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -38,7 +39,7 @@ for (const [platform, key] of [
       fs.unlinkSync(stale);
       const needed = join(root, name, expected[0]);
       fs.unlinkSync(needed);
-      assert.throws(check, /Missing (?:whisper|llama) component/);
+      assert.throws(check, /Missing (?:whisper|llama|cua) component/);
       fs.writeFileSync(needed, "fixture");
     }
     fs.writeFileSync(join(root, "whisper", model), "other");

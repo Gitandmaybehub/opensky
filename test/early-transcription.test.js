@@ -102,7 +102,7 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
       assert.deepEqual(actions, []);
       assert.deepEqual(previews, ["open docs", ""]);
       assert.deepEqual(replies, [
-        "Whisper didn’t recognize a command. Try again or type it.",
+        "Whisper didn’t recognize a command. Try again.",
       ]);
 
       input(10, true);
@@ -255,18 +255,23 @@ test("a failed early request retries only the completed clip", async () => {
 test("long speech and repeated pauses bound the amount of early local work", async () => {
   for (const long of [true, false]) {
     const { input, signals, actions } = setup(LocalVision, () => "Scroll up.");
-    if (long) input(150, true);
-    for (let pause = 0; pause < 4; pause++) {
+    // A minute of talking with short breaths still gets early work.
+    if (long)
+      for (let i = 0; i < 300; i++) {
+        input(9, true);
+        input(1);
+      }
+    for (let pause = 0; pause < 10; pause++) {
       input(8);
       input(4, true);
     }
     await tick();
-    assert.equal(signals.length, long ? 0 : 2);
+    assert.equal(signals.length, 8);
     assert(signals.every((s) => s.aborted));
     assert.deepEqual(actions, []);
     input(50);
     await tick();
-    assert.equal(signals.length, long ? 1 : 3);
+    assert.equal(signals.length, 9);
     assert.deepEqual(actions, [{ action: "scroll", dy: -600 }]);
   }
 });

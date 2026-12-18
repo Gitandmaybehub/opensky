@@ -49,6 +49,8 @@ class Vercel extends WhisperGateway {
 }
 
 class CustomGateway extends WhisperGateway {
+  // A server that answers in one piece is still read as one.
+  static stream = true;
   static label = "Custom gateway";
 
   constructor(key, options, request) {

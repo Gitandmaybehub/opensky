@@ -2,16 +2,17 @@
 
 # Every screen
 
-106 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+109 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
-- [The bar](#the-bar) (11)
+- [The bar](#the-bar) (7)
+- [Words on the screen](#words-on-the-screen) (6)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (18)
+- [Settings](#settings) (19)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -233,25 +234,19 @@
 
 ### Idle
 
-`bar` · 240 by 42. Widens when pointed at.
+`bar` · 240 by 42, always. One round button, in the same place in every state.
 
 <img src="screens/bar.jpg" width="500" alt="Idle" />
 
-### Typing
-
-`bar-typing` · Settings appears only now.
-
-<img src="screens/bar-typing.jpg" width="500" alt="Typing" />
-
 ### Listening
 
-`bar-listening` · The ridge follows the voice.
+`bar-listening` · The ridge follows the voice. The button is Stop.
 
 <img src="screens/bar-listening.jpg" width="500" alt="Listening" />
 
 ### Working
 
-`bar-working` · Says what it is doing, with Stop always there.
+`bar-working` · Says what it is doing, with Stop in the same place.
 
 <img src="screens/bar-working.jpg" width="500" alt="Working" />
 
@@ -267,18 +262,6 @@
 
 <img src="screens/bar-done.jpg" width="500" alt="Done" />
 
-### Reply
-
-`bar-reply` · Answers, and points at the evidence.
-
-<img src="screens/bar-reply.jpg" width="500" alt="Reply" />
-
-### Long reply
-
-`bar-long` · Grows to a limit, then scrolls.
-
-<img src="screens/bar-long.jpg" width="500" alt="Long reply" />
-
 ### Recording
 
 `bar-recording` · The only red in Opensky.
@@ -287,15 +270,47 @@
 
 ### Paused
 
-`bar-paused` · Typing takes control back. Moving the mouse doesn’t.
+`bar-paused` · Typing takes control back. A notice offers Stop or Carry on.
 
 <img src="screens/bar-paused.jpg" width="500" alt="Paused" />
 
-### Didn’t catch that
+## Words on the screen
 
-`bar-missed` · No error, just another go.
+### Your words
 
-<img src="screens/bar-missed.jpg" width="500" alt="Didn’t catch that" />
+`words-you` · What Opensky heard, while you talk.
+
+<img src="screens/words-you.jpg" width="500" alt="Your words" />
+
+### Reply typing out
+
+`words-typing` · Letter by letter, with a dot after the last one.
+
+<img src="screens/words-typing.jpg" width="500" alt="Reply typing out" />
+
+### Reply
+
+`words-reply` · Stays a while, or until clicked.
+
+<img src="screens/words-reply.jpg" width="500" alt="Reply" />
+
+### Long reply
+
+`words-long` · Nine lines at most, then it scrolls.
+
+<img src="screens/words-long.jpg" width="500" alt="Long reply" />
+
+### At the bottom, large
+
+`words-bottom` · Where and how big are choices in Settings.
+
+<img src="screens/words-bottom.jpg" width="500" alt="At the bottom, large" />
+
+### A short note
+
+`words-note` · Leaves by itself after four seconds.
+
+<img src="screens/words-note.jpg" width="500" alt="A short note" />
 
 ## Asking first
 
@@ -404,6 +419,12 @@
 `settings-voice` · On or off, the language, and where the sound goes.
 
 <img src="screens/settings-voice.jpg" width="500" alt="Voice" />
+
+### On screen
+
+`settings-onscreen` · Text size, your own words, how long replies stay and where.
+
+<img src="screens/settings-onscreen.jpg" width="500" alt="On screen" />
 
 ### Voice heard by ChatGPT
 

@@ -59,8 +59,8 @@ function entries({
 
 // Where Opensky lives: the menu bar or tray, the Dock or taskbar, or both.
 class Presence {
-  constructor({ state, choose, open, tr }) {
-    Object.assign(this, { state, choose, open, tr });
+  constructor({ state, choose, open, toggle, tr }) {
+    Object.assign(this, { state, choose, open, toggle, tr });
     this.tip = "Opensky";
     ipcMain.on("menu:size", (event, height) => {
       if (event.sender !== this.menu?.webContents) return;
@@ -105,19 +105,33 @@ class Presence {
     this.refresh();
   }
   createTray() {
-    const image = nativeImage
-      .createFromPath(path.join(__dirname, "../assets/tray.png"))
-      .resize({ width: 18, height: 18 });
-    this.tray = new Tray(image);
+    this.tray = new Tray(this.image(false));
     this.tray.setToolTip(this.tip);
     if (!mac && !win) {
       this.tray.setContextMenu(Menu.buildFromTemplate(this.template()));
       this.tray.on("click", () => this.open());
       return;
     }
-    // Mac opens the menu with either button. On Windows a click is the bar.
-    this.tray.on("click", () => (mac ? this.popup() : this.open()));
+    // On a Mac the icon is the microphone button: a click starts or stops
+    // listening, and the other button opens the menu. On Windows a click is
+    // the bar.
+    this.tray.on("click", () =>
+      mac ? (this.toggle ? this.toggle() : this.popup()) : this.open(),
+    );
     this.tray.on("right-click", () => this.popup());
+  }
+  // A waveform in the menu bar's own color, and in blue while Opensky
+  // listens or works. Elsewhere, the logo.
+  image(on) {
+    if (!mac)
+      return nativeImage
+        .createFromPath(path.join(__dirname, "../assets/tray.png"))
+        .resize({ width: 18, height: 18 });
+    const image = nativeImage.createFromPath(
+      path.join(__dirname, "../assets", on ? "waveOn.png" : "waveTemplate.png"),
+    );
+    image.setTemplateImage(!on);
+    return image;
   }
   // Windows shows a button for a window, so keep an empty minimized one.
   taskbar(on) {
@@ -159,6 +173,11 @@ class Presence {
   }
   // Menus drawn by the system can't change while they're open.
   refresh() {
+    if (mac && this.tray) {
+      const { busy, listening } = this.state();
+      const on = !!(busy || listening);
+      if (on !== this.lit) this.tray.setImage(this.image((this.lit = on)));
+    }
     if (mac) app.dock?.setMenu(Menu.buildFromTemplate(this.template()));
     else if (!win && this.tray)
       this.tray.setContextMenu(Menu.buildFromTemplate(this.template()));

@@ -83,6 +83,35 @@ test("malformed tool call arguments report clean errors instead of raw TypeError
   assert.match(errors[1], /Expected 1–8 actions/);
 });
 
+test("a batch that is too long is planned again once and never run in part", async () => {
+  const errors = [],
+    actions = [],
+    bodies = [];
+  const click = { action: "click", x: 500, y: 500 };
+  const long = JSON.stringify({ steps: Array(9).fill(click) });
+  const short = JSON.stringify({ steps: [click] });
+  const replies = [long, short, long];
+  let calls = 0;
+  const client = makeClient(async (_, options) => {
+    bodies.push(JSON.parse(options.body));
+    const response = toolResponse(replies.shift());
+    const body = await response.json();
+    body.choices[0].message.tool_calls[0].id = "call-" + ++calls;
+    return Response.json(body);
+  }, errors);
+  client.act = async (steps) => (actions.push(steps), "");
+  await client.ask("Add twelve and twelve");
+  // Nothing of the long batch ran, and the model was told why.
+  assert.deepEqual(actions, [[click]]);
+  assert.match(
+    bodies[1].messages.findLast((m) => m.role === "tool").content,
+    /No actions ran. Send at most 8 actions/,
+  );
+  // A second long batch in the same request stops it.
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /Expected 1–8 actions/);
+});
+
 test("a truncated JSON tool reply cannot dispatch actions or capture a follow-up frame", async () => {
   const errors = [],
     actions = [];

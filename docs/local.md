@@ -55,19 +55,19 @@ Start with `base` for faster transcription, especially on a CPU. If Whisper ofte
 
 To switch, stop the server, run `npm run setup:opensky -- whisper --small`, then restart it with `npm run opensky -- whisper`. Repeat without `--small` to switch back.
 
-Leave the server running and open Opensky. **If you use ChatGPT, turn on Settings → Voice → Turn speech into text on this computer.** Until you do, ChatGPT gets your voice clips, even with Whisper running. Set your language under **Settings → Voice → Language**, or use **Automatic**. If Whisper doesn’t know your language, type instead or use a live conversation.
+Leave the server running and open Opensky. **If you use ChatGPT, turn on Settings → Voice → Turn speech into text on this computer.** Until you do, ChatGPT gets your voice clips, even with Whisper running. Set your language under **Settings → Voice → Language**, or use **Automatic**. If Whisper doesn’t know your language, choose another one or use a live conversation.
 
 Try “scroll down” in a test window. Requests that need to see the screen go to the AI you chose, as text with a screenshot. [Who receives what](../SECURITY.md#what-leaves-your-computer)
 
-**If a spoken command feels slow**, try typing the same [built-in command](commands.md) first. A match like “scroll down” runs locally. If Whisper hears different words, Opensky may ask the vision model instead. With a cloud model, an action and a follow-up check of the updated screen can take two network round trips after transcription.
+**If a spoken command feels slow**, try the same [built-in command](commands.md) with [`--ask`](commands.md#requests-from-other-apps) first. A match like “scroll down” runs locally. If Whisper hears different words, Opensky may ask the vision model instead. With a cloud model, an action and a follow-up check of the updated screen can take two network round trips after transcription.
 
 Whisper can mishear you. A spoken command can click or type as soon as it’s recognized. Stay at the keyboard and press or say **Stop** to end listening.
 
-**If voice seems stuck**, press **Stop** and type `label Hello`. If the label appears, try speaking again. The bar shows **Starting voice…** until it can hear you. Check for a microphone prompt if it stays there.
+**If voice seems stuck**, press **Stop** and press the microphone again. The pill shows your voice as mountains while it hears you. The pill shows **Starting voice…** until it can hear you. Check for a microphone prompt if it stays there.
 
-If the microphone disconnects or stops delivering audio for five seconds, Opensky ends the session and releases screen sharing. A quiet room is fine. If Whisper receives audio but can’t recognize a command, Opensky keeps listening and lets you try again or type it.
+If the microphone disconnects or stops delivering audio for five seconds, Opensky ends the session and releases screen sharing. A quiet room is fine. If Whisper receives audio but hears no words, Opensky ignores the sound and keeps listening.
 
-If voice can’t start, the bar says why and offers **Try again** or **Type instead**. An address like `127.0.0.1` is on your computer, not a download link.
+If voice can’t start, the bar says why and offers **Try again**. An address like `127.0.0.1` is on your computer, not a download link.
 
 On Windows, if the bar keeps focus when voice starts, Opensky briefly hides it and shows it again without activating it. If Opensky cannot confirm that focus returned to the intended window, it pauses before opening the microphone. Select the target window and try again. Returning to the bar during a command still pauses it.
 
@@ -75,7 +75,7 @@ On Windows, if the bar keeps focus when voice starts, Opensky briefly hides it a
 
 Choose **Use ChatGPT** in setup and sign in. Then look at **Settings → Voice → Turn speech into text on this computer**. While it’s on, the sound stays with you. While it’s off, ChatGPT gets a voice clip of each request, if the model understands speech. Mac and Windows start with it on. If you turned it off in an earlier version, it’s still off. On Linux, start Whisper, then turn it on yourself. Try “scroll down”, “a little more” or “new tab”. These run on your computer without sending a screenshot. Try “what does this error mean?” and ChatGPT receives the text and a screenshot. Your usual plan limits apply.
 
-Whisper can start on a short command during the pause at the end. If you keep talking, Opensky discards that attempt. Press Escape to stop. If Whisper goes offline, you can still type.
+Whisper can start on a short command during the pause at the end. If you keep talking, Opensky discards that attempt. Press Escape to stop. If Whisper goes offline, voice stops and the bar says why.
 
 [See my setup with Terra and rerun the scroll benchmark](fast-voice.md#run-the-test).
 
@@ -83,7 +83,7 @@ Whisper can start on a short command during the pause at the end. If you keep ta
 
 **This can’t be chosen in the new setup.** If you connected MiniCPM Live in an earlier version, it keeps working and these steps still apply. If you’d like it back in setup, [tell us how you use it](https://github.com/saadkamal/opensky/discussions).
 
-MiniCPM-o 4.5 takes both microphone audio and images. It works on its own, without Whisper, Ollama or a second language model. MiniCPM Live answers in text. Its replies can’t click or type. You can still type [built-in commands](../README.md#local-commands) yourself.
+MiniCPM-o 4.5 takes both microphone audio and images. It works on its own, without Whisper, Ollama or a second language model. MiniCPM Live answers in text. Its replies can’t click or type. You can still send [built-in commands](../README.md#local-commands) with [`--ask`](commands.md#requests-from-other-apps).
 
 From the Studio checkout above, run these commands.
 

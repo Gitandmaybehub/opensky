@@ -1,0 +1,79 @@
+/* Words on the screen: what you said and what Opensky answers, typed out in
+   one dark rounded box. See design/COMPONENTS.md. The window is exactly as
+   large as the box plus its shadow, so keep that room in the padding. */
+body {
+  --room: 18px;
+  --words: var(--size-words-medium);
+  overflow: hidden;
+  padding: var(--room);
+}
+body.small {
+  --words: var(--size-words-small);
+}
+body.large {
+  --words: var(--size-words-large);
+}
+#pill {
+  background: var(--color-words);
+  border-radius: var(--radius-sheet);
+  box-shadow:
+    0 6px 18px var(--color-shadow),
+    inset 0 0 0 1px var(--color-line);
+  color: var(--color-text);
+  cursor: default;
+  font-size: var(--words);
+  font-weight: 560;
+  letter-spacing: -0.008em;
+  line-height: 1.4;
+  max-width: 560px;
+  padding: 12px 22px;
+  width: max-content;
+}
+#text {
+  max-height: calc(var(--words) * 1.4 * 9);
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+#text::-webkit-scrollbar {
+  display: none;
+}
+#you {
+  color: var(--color-text-2);
+}
+#status {
+  color: var(--color-text-2);
+  font-size: calc(var(--words) * 0.8);
+  font-weight: 400;
+}
+#reply > * + * {
+  margin-top: 0.45em;
+}
+#reply ol,
+#reply ul {
+  padding-left: 1.3em;
+}
+#reply li + li {
+  margin-top: 0.2em;
+}
+#reply a {
+  color: var(--color-ice);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Follows the last letter while it types, like a pen. */
+.dot {
+  background: var(--color-text);
+  border-radius: 50%;
+  display: inline-block;
+  height: 0.62em;
+  margin-left: 0.18em;
+  vertical-align: -0.04em;
+  width: 0.62em;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #pill {
+    box-shadow: inset 0 0 0 1px var(--color-outline);
+  }
+}

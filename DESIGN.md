@@ -27,11 +27,11 @@ Cite these by number in reviews.
 2. **Never a dead end.** Every refusal, wrong click, lost connection and expired key has a screen that says what happened and offers the next step. Setup can always be finished.
 3. **Opensky picks, people can change it.** Show one recommendation, with “Suggested” on it. Keep the rest one level down. Nobody should have to know what a model is.
 4. **Ask only when a mistake would cost something.** Opening, finding, reading and filling in never ask. The question names the action, and the line under it shows exactly what will be sent, moved or paid. Silence means no.
-5. **Anything you can click, you can say,** except approving a payment or a deletion. Anything you can say, you can type. Any visible button can be reached with the keyboard.
+5. **Anything you can click, you can say,** except approving a payment or a deletion. Any visible button can be reached with the keyboard. The bar itself is voice only, with one button.
 6. **Stop is always one step away** while Opensky is listening, working, recording or waiting. It’s a white circle in the same place every time.
 7. **Say where things go.** When a voice, screen, key or message leaves the computer, name who receives it on the same screen.
 8. **Whole rows are buttons.** If a row has a switch or a “Turn on”, clicking anywhere on it works, including the circle.
-9. **Small until needed.** The bar is 240 by 42. It grows only to show something, and shrinks back.
+9. **Small and still.** The bar is 240 by 42 and never changes size or moves under the pointer. Replies and your words appear on the screen below it. Sheets open under it and close again.
 10. **No raw values.** Colors, text sizes and corners come from the tokens. If none fits, change the tokens in their own commit and say why.
 11. **Nothing smaller than 13 px,** nothing below 4.5:1 contrast for words, and no meaning carried by color alone.
 12. **Feel native.** Use each system’s words, corner shapes, menus and keys. Never draw a fake system dialog in the real app.
@@ -52,7 +52,7 @@ Write as if you’re helping a friend who is good at their job and has no intere
 - One sentence of support, two at most. If it needs three, the screen is doing too much.
 - Name the thing, then the way out: “Your server isn’t answering. Check that it’s on and on the same network.”
 - Use the names people see: “this Mac”, “this PC”, “this computer” on Linux. “Menu bar” and “Dock” on a Mac, “tray” and “taskbar” on Windows.
-- Buttons are verbs. The quiet choice says what will happen too: “Type instead”, “Don’t send”, “Not now”.
+- Buttons are verbs. The quiet choice says what will happen too: “Continue without voice”, “Don’t send”, “Not now”.
 - Sentence case everywhere. Curly quotes. No exclamation marks, no emoji, no “please” and no “oops”.
 - Say “Opensky”, not “we” or “I”. Only a reply from the AI says “I”.
 - Examples come from ordinary life: a budget, a folder of screenshots, a message to Sam. Someone should understand the example in one second.
@@ -68,6 +68,7 @@ Opensky’s own surfaces are always night blue with white text, in light mode an
 | --- | --- |
 | Words to read first, then supporting words, then hints | `text`, `text-2`, `text-3` |
 | Bar, sheets and menus | `surface-top` to `surface-bottom`, top to bottom |
+| Replies and your words on the screen | `words` |
 | Fields set into a surface | `well` |
 | Quiet buttons and their hover | `fill`, `fill-hover` |
 | The main button | `primary` with `on-light` text |
@@ -94,6 +95,7 @@ Use the system font: San Francisco on a Mac, Segoe UI on Windows, the desktop’
 | `body` | 15 | 400 | Cards in setup |
 | `label` | 14 | 400, 600 on buttons | Bar, sheets, settings, menus |
 | `caption` | 13 | 400 | Second lines. The smallest allowed |
+| `words-small`, `words-medium`, `words-large` | 15, 19, 24 | 560 | Replies and your own words on the screen, chosen in Settings |
 
 Headings tighten slightly (−0.012 to −0.026 em). Numbers that change or line up use tabular figures. Keys and addresses use the system monospace font.
 
@@ -185,7 +187,7 @@ Checked in December 2026 against the earlier app and the first version of this p
 | Nearly every click needed approval, so people would stop reading | Asks only when a mistake would cost something |
 | While waiting for approval, Opensky stopped listening | Say “Allow” or the other button |
 | “No” at a system prompt left people stuck | Every refusal has its own way back |
-| A 360 by 62 bar covered what people were working on | 240 by 42, wider only when you point at it |
+| A 360 by 62 bar covered what people were working on | 240 by 42, always. The microphone never moves out from under the pointer |
 | On Windows, only in the tray. On a Mac, always in two places | People choose |
 | 18 text sizes and 26 corner sizes | 7 and 7, from the tokens |
 | White text on two blues that were too light to read | One darker `accent` for anything with words |

@@ -1,4 +1,4 @@
-// Settings, one page at a time inside the bar. Changes apply at once. If one
+// Settings, one page at a time under the pill. Changes apply at once. If one
 // can't be saved, the control goes back and the page says why.
 let page = "";
 const here = () =>
@@ -31,6 +31,19 @@ const askNames = {
   matters: "Moving, sending, buying, deleting",
   all: "Every click and keystroke",
   never: "Never asks",
+};
+const sizeNames = { small: "Small", medium: "Medium", large: "Large" };
+// A command line option stays on one line, so "--ask" never breaks in two.
+const option = (text, name) => {
+  const at = text.indexOf(name);
+  if (at < 0) return text;
+  return h(
+    "span",
+    null,
+    text.slice(0, at),
+    h("span", { style: "white-space:nowrap" }, name),
+    text.slice(at + name.length),
+  );
 };
 function accessRows() {
   const { input, screen, mic } = prefs.permissions;
@@ -161,6 +174,11 @@ const pages = {
                 service: tr(serviceName(prefs.provider)),
               })
             : tr("Turned into text on {computer}", { computer: here() }),
+      ),
+      section(
+        "onscreen",
+        tr("On screen"),
+        tr(sizeNames[prefs.wordsSize] || "Medium"),
       ),
       section("ask", tr("Ask before"), tr(askNames[prefs.reviewMode])),
       section(
@@ -340,7 +358,7 @@ const pages = {
     return [
       toggles(
         tr("Voice"),
-        tr(prefs.voice ? "Say it instead of typing" : "You can still type"),
+        "",
         prefs.voice,
         attempt((on) => set("voice", on)),
       ),
@@ -356,7 +374,75 @@ const pages = {
           prefs.autoListen,
           attempt((on) => set("autoListen", on)),
         ),
+      prefs.voice &&
+        toggles(
+          tr("Keep listening after each request"),
+          "",
+          prefs.keepListening !== false,
+          attempt((on) => set("keepListening", on)),
+        ),
       hearing(),
+    ];
+  },
+  // How replies and your own words look on the screen.
+  onscreen() {
+    return [
+      row(
+        tr("Text size"),
+        "",
+        segments(
+          tr("Text size"),
+          [
+            ["small", tr("Small")],
+            ["medium", tr("Medium")],
+            ["large", tr("Large")],
+          ],
+          prefs.wordsSize || "medium",
+          attempt((value) => set("wordsSize", value)),
+        ),
+      ),
+      toggles(
+        tr("Show my words while I talk"),
+        "",
+        prefs.showMyWords !== false,
+        attempt((on) => set("showMyWords", on)),
+      ),
+      row(
+        tr("Replies stay"),
+        "",
+        segments(
+          tr("Replies stay"),
+          [
+            ["while", tr("A while")],
+            ["click", tr("Until I click")],
+          ],
+          prefs.replyStay || "while",
+          attempt((value) => set("replyStay", value)),
+        ),
+      ),
+      h(".lab", null, tr("Where")),
+      choices(
+        tr("Where"),
+        [
+          { value: "top", title: tr("Under the button") },
+          { value: "bottom", title: tr("Bottom of the screen") },
+        ],
+        prefs.wordsPlace || "top",
+        attempt((value) => set("wordsPlace", value)),
+      ),
+      toggles(
+        tr("Keep the button on screen"),
+        "",
+        prefs.keepButton !== false,
+        attempt((on) => set("keepButton", on)),
+      ),
+      two(
+        btn(
+          "sec",
+          tr("Reset"),
+          quietly(() => set("wordsReset", true)),
+        ),
+      ),
     ];
   },
   language() {
@@ -379,7 +465,7 @@ const pages = {
         title: l.native || l.label,
         detail:
           l.whisper === false && prefs.hears === "here"
-            ? tr("Typing only")
+            ? tr("Can’t be heard on {computer}", { computer: here() })
             : l.native && l.native !== l.label
               ? l.label
               : "",
@@ -513,6 +599,24 @@ const pages = {
         prefs.slow,
         attempt((on) => set("slow", on)),
       ),
+      prefs.backgroundAvailable &&
+        toggles(
+          tr("Work in the background"),
+          tr("Your mouse and the app in front stay yours"),
+          prefs.background !== false,
+          attempt((on) => set("background", on)),
+        ),
+      toggles(
+        tr("Let other apps send requests"),
+        option(
+          tr("Agents on {computer} can ask Opensky with --ask", {
+            computer: here(),
+          }),
+          "--ask",
+        ),
+        prefs.agentRequests === true,
+        attempt((on) => set("agentRequests", on)),
+      ),
       prefs.controlNames &&
         prefs.provider !== "minicpm" &&
         toggles(
@@ -604,6 +708,7 @@ const titles = {
   models: ["More models", "ai"],
   switch: ["Switch AI", "ai"],
   voice: ["Voice", "main"],
+  onscreen: ["On screen", "main"],
   language: ["Language", "voice"],
   ask: ["Ask before", "main"],
   access: ["Access", "main"],
@@ -707,26 +812,23 @@ async function recordShortcut() {
   window.addEventListener("keydown", onShortcutKey, true);
 }
 
-// Draw a page under its title. The main page keeps the bar on top instead.
+// Draw a page under its title. The main page keeps the pill on top, so its
+// round button stays where it was.
 function draw1(title, back, ...nodes) {
   const main = !title;
   panel.classList.toggle("paged", !main);
   $("settings").replaceChildren(
-    ...(main
-      ? []
-      : [
-          h(
-            ".head",
-            null,
-            round("", tr("Back"), "back", () => go(back)),
-            h(
-              "span",
-              { role: "heading", "aria-level": "1", tabindex: "-1" },
-              tr(title),
-            ),
-            round("", tr("Close"), "close", closeSettings),
-          ),
-        ]),
+    h(
+      ".head" + (main ? ".top" : ""),
+      null,
+      !main && round("", tr("Back"), "back", () => go(back)),
+      h(
+        "span",
+        { role: "heading", "aria-level": "1", tabindex: "-1" },
+        tr(title || "Settings"),
+      ),
+      round("", tr("Close"), "close", closeSettings),
+    ),
     ...nodes.flat().filter(Boolean),
   );
 }
@@ -744,26 +846,36 @@ function go(next) {
   refresh();
   if (opener) return opener.focus();
   // Start at the search field or the title, so Tab reaches the controls next.
-  if (next !== "main")
-    settings.querySelector("input.find, [role=heading]").focus();
+  settings.querySelector("input.find, [role=heading]")?.focus();
 }
+// The keyboard reaches Settings a moment after it opens. Until then the app
+// that had it can take it back once, and so can a Settings that just closed.
+// Neither is the person leaving.
+const arriving = 400;
+let openedAt = -Infinity,
+  arrival = 0;
+// Settings is the only place that needs the keyboard. The rest of the time
+// the pill can't take it from the app people are using.
 function openSettings(next = "main") {
   if (prefs?.wayland) return;
   closeSheet();
   positions.clear();
   page = "";
+  if ($("settings").hidden) sky.send("keys", true);
   $("settings").hidden = false;
+  openedAt = performance.now();
   go(Object.hasOwn(pages, next) ? next : "main");
 }
 function closeSettings() {
   if (recording) sky.invoke("shortcut", "cancel");
   stopRecording();
+  const wasOpen = !$("settings").hidden;
   $("settings").hidden = true;
   $("settings").replaceChildren();
   panel.classList.remove("paged");
   page = "";
   refresh();
-  input.focus();
+  if (wasOpen) sky.send("keys", false);
 }
 function settingsBack() {
   const back = titles[page]?.[1];
@@ -774,7 +886,6 @@ function settingsBack() {
 // is being typed and the focused control.
 function applyPrefs(next) {
   prefs = next;
-  input.lang = prefs.language === "auto" ? "" : prefs.language;
   refresh();
   if (
     !page ||
@@ -791,9 +902,7 @@ function applyPrefs(next) {
   list()[at]?.focus({ preventScroll: true });
 }
 
-$("gear").onclick = () =>
-  $("settings").hidden ? openSettings() : closeSettings();
-// Clicking anywhere else closes Settings, in the bar or in another app. Not
+// Clicking anywhere else closes Settings, on the pill or in another app. Not
 // while that would lose something: text that isn't saved, keys being recorded
 // or a permission people are turning on in the system's own settings.
 function leaveSettings() {
@@ -803,29 +912,30 @@ function leaveSettings() {
   if (page === "access" && accessRows().some((r) => r.off)) return;
   closeSettings();
 }
-window.addEventListener("blur", leaveSettings);
-panel.addEventListener("pointerdown", ({ target }) => {
-  if (!$("settings").contains(target) && !$("gear").contains(target))
-    leaveSettings();
+window.addEventListener("blur", () => {
+  if ($("settings").hidden) return;
+  if (performance.now() - openedAt >= arriving) return leaveSettings();
+  // Ask for the keyboard once more. If the person did go to another app,
+  // Settings closes when the moment is over.
+  sky.send("keys", true);
+  clearTimeout(arrival);
+  arrival = setTimeout(() => {
+    if (!document.hasFocus()) leaveSettings();
+  }, arriving);
+});
+panel.addEventListener("pointerdown", ({ target, button }) => {
+  // A right-click on the pill toggles Settings by itself.
+  if (button === 2 && $("row").contains(target)) return;
+  if (!$("settings").contains(target)) leaveSettings();
 });
 sky
   .invoke("settings")
-  .then(async (saved) => {
+  .then((saved) => {
     setPlatform(saved.platform);
     setUiLanguage(saved.locale);
     applyPrefs(saved);
-    // A login launch stays quiet: no microphone, screen or ChatGPT process
-    // until the bar is opened and the person asks.
-    if (
-      !saved.wayland &&
-      !saved.startedAtLogin &&
-      saved.onboarded &&
-      !saved.autoListen &&
-      saved.provider === "chatgpt"
-    )
-      sky.send("warm");
+    // Listening on open is the main process's call. It sends "listen".
     settled = true;
     offer();
-    await listenOnOpen();
   })
   .catch(fail);

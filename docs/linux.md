@@ -62,7 +62,7 @@ Hyprland can intercept Ctrl + Space and Esc. Run `omarchy menu keybindings --pri
 | Shortcut | Terminal command | What it does |
 | --- | --- | --- |
 | Super + Alt + O | `opensky` | Open Opensky or bring the bar back. |
-| Super + Alt + Esc | `opensky --stop` | End the session and hide the bar. |
+| Super + Alt + Esc | `opensky --stop` | End the session. |
 
 If Opensky is outside your `PATH`, use the absolute path in both bindings. Try the stop shortcut before asking a model to control your desktop.
 
@@ -88,7 +88,7 @@ Opensky waits for GNOME to confirm the pointer position before clicking. Recordi
 
 ## niri and Sway
 
-This experimental mode accepts `scroll`, `screenshot`, `open` and `label` in the bar on **one active display**. It skips connection setup, automatic listening and model requests. Quit any running copy of Opensky first.
+This experimental mode accepts `scroll`, `screenshot`, `open` and `label` on **one active display**. The bar has no text box, so you send them with `--ask`. It skips connection setup, automatic listening and model requests. Quit any running copy of Opensky first.
 
 Use the full path to the AppImage in place of `opensky` if you installed that version. Check that `XDG_CURRENT_DESKTOP` includes `niri` or `sway` and that `niri msg` or `swaymsg` works in the current session. Install `wlrctl` for scrolling and `grim` and `wl-clipboard` for screenshots.
 
@@ -96,8 +96,8 @@ Use the full path to the AppImage in place of `opensky` if you installed that ve
 OPENSKY_WAYLAND_LOCAL=1 opensky --ozone-platform=wayland
 ```
 
-1. From the tray, choose **Ask Opensky**. Try `label Hello` or `open calculator`. Esc hides the focused bar. Use **Stop** in the tray or run `opensky --ozone-platform=wayland --stop`. Global Esc is unavailable.
-2. Focus a scrollable page and summon the bar again from the tray or a compositor shortcut bound to the launch command. Type `scroll down` and place the pointer on the visible part of the page outside the bar before pressing Enter. Opensky waits for focus to return to the original window. **Scrolling goes to the pointer**, which can be over a different window.
+1. Run `OPENSKY_WAYLAND_LOCAL=1 opensky --ozone-platform=wayland --ask "label Hello"`, or the same with `--ask "open calculator"`. Bind these to compositor shortcuts to use them often. Use **Stop** in the tray or run `opensky --ozone-platform=wayland --stop`. Global Esc is unavailable.
+2. Focus a scrollable page, place the pointer on the visible part of the page, and run the same command with `--ask "scroll down"` from a compositor shortcut. Opensky waits for focus to return to the original window. **Scrolling goes to the pointer**, which can be over a different window.
 3. Hide private content before trying `screenshot`. It copies the whole display to the clipboard without a portal prompt. Clipboard history may keep the image. At fractional scales, the image from `grim` can differ from the display mode by a pixel.
 
 Opensky exits if you request this mode without an identifiable niri or Sway Wayland session. Check `WAYLAND_DISPLAY`, the compositor socket and any stale Hyprland environment variables. Quit and relaunch without `OPENSKY_WAYLAND_LOCAL` to return to normal setup.
@@ -106,7 +106,7 @@ Keyboard commands including `type` and `press` are disabled because a focus chan
 
 ## 4. Open Opensky from a launcher
 
-In a regular session, **Settings → Open at login** is optional. It writes `~/.config/autostart/opensky.desktop`, or uses `$XDG_CONFIG_HOME` if you set it. The entry runs the AppImage when Opensky is an AppImage, otherwise the installed executable, and adds `--login`. A login start waits in the tray without the bar, microphone or screen sharing. Press the shortcut or choose **Ask Opensky** to begin. Turning the setting off removes the file.
+In a regular session, **Settings → Open at login** is optional. It writes `~/.config/autostart/opensky.desktop`, or uses `$XDG_CONFIG_HOME` if you set it. The entry runs the AppImage when Opensky is an AppImage, otherwise the installed executable, and adds `--login`. A login start waits quietly, with the button but without the microphone or screen sharing. Press the shortcut or choose **Start listening** to begin. Turning the setting off removes the file.
 
 Each entry Opensky writes carries `X-Opensky-Managed=true`. Opensky only changes or removes a regular file with that marker. A file you or another program created, and any symlink at that path, is left alone: Opensky reports the setting as off and asks you to move the file before it will write its own. An entry you disabled with `Hidden=true` or `X-GNOME-Autostart-enabled=false` counts as off, and turning the setting off removes it.
 
@@ -132,9 +132,9 @@ The experimental niri and Sway mode skips login settings. If you use that mode, 
 
 ## 5. Check your setup
 
-For niri or Sway, use the four commands [above](#niri-and-sway). On other supported desktops, close private windows and open a blank document. Try these commands in the Opensky bar.
+For niri or Sway, use the four commands [above](#niri-and-sway). On other supported desktops, close private windows and open a blank document. Press the microphone and say each command.
 
-| Type in the bar | What to check |
+| Say | What to check |
 | --- | --- |
 | `label Hello` | A temporary label appears on the desktop. |
 | `screenshot` | Paste the captured image into a local image editor. |

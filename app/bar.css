@@ -1,39 +1,39 @@
-/* The bar and the sheet that opens below it. See design/COMPONENTS.md. */
+/* The pill at the top of the screen and the sheet that opens below it. The
+   pill never changes size, so its round button never moves. See
+   design/COMPONENTS.md. */
 #bar {
-  border-radius: var(--radius-sheet);
   margin: 0 auto;
-  overflow: hidden;
-  transition: width var(--motion-move) var(--ease-out);
   width: 240px;
 }
-#command {
+#bar.open {
+  width: 352px;
+}
+#row {
   align-items: center;
+  border-radius: var(--radius-pill);
   display: flex;
   gap: 9px;
   height: 42px;
+  margin: 0 auto;
   padding: 0 6px 0 7px;
+  width: 240px;
 }
-#command img {
+#row img {
   -webkit-app-region: drag;
   border-radius: var(--radius-small);
   flex: none;
   height: 28px;
   width: 28px;
 }
-#prompt {
-  background: none;
-  border: 0;
+#middle {
+  align-items: center;
+  display: flex;
   flex: 1;
+  gap: 8px;
+  height: 100%;
   min-width: 0;
-  outline: 0;
-  text-overflow: ellipsis;
-  user-select: text;
 }
-#prompt::placeholder {
-  color: var(--color-text-3);
-  opacity: 1;
-}
-#words {
+#said {
   flex: 1;
   letter-spacing: -0.01em;
   min-width: 0;
@@ -41,16 +41,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.idle #said {
+  color: var(--color-text-2);
+}
 #wave {
-  flex: none;
-  height: 26px;
-  width: 104px;
-}
-.listening:not(.heard) #wave {
   flex: 1;
-}
-.heard #wave {
-  width: 56px;
+  height: 26px;
+  min-width: 0;
 }
 #rec {
   background: var(--color-stop);
@@ -60,29 +57,15 @@
   margin: 0 2px;
   width: 9px;
 }
-/* Always in the Tab order, but it takes no room until it’s needed. */
-#gear {
-  margin-left: -9px;
-  opacity: 0;
-  overflow: hidden;
-  transition:
-    margin var(--motion-quick) var(--ease-out),
-    opacity var(--motion-quick),
-    width var(--motion-quick) var(--ease-out);
-  width: 0;
-}
-.wide #gear,
-#gear:focus-visible {
-  margin-left: 0;
-  opacity: 1;
-  width: 30px;
-}
-#carry {
-  white-space: nowrap;
+#go:disabled {
+  background: var(--color-off);
+  opacity: 0.7;
 }
 
 #sheet,
 #settings {
+  border-radius: var(--radius-sheet);
+  margin-top: 6px;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 4px 16px 16px;
@@ -90,12 +73,14 @@
 #settings {
   padding-bottom: 8px;
 }
-.paged #command {
+.paged #row {
   display: none;
+}
+.paged #settings {
+  margin-top: 0;
 }
 .head {
   align-items: center;
-  background: inherit;
   display: flex;
   font-size: var(--size-heading);
   font-weight: 630;
@@ -104,32 +89,19 @@
   letter-spacing: -0.012em;
   margin-left: -8px;
 }
+.head.top {
+  margin-left: 0;
+  margin-right: -8px;
+}
+.head [role="heading"] {
+  flex: 1;
+  min-width: 0;
+}
 .head .rnd {
   background: none;
 }
 .head .rnd:hover {
   background: var(--color-fill);
-}
-.reply {
-  line-height: 1.45;
-  max-height: 262px;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-.reply > * + * {
-  margin-top: 10px;
-}
-.reply ol,
-.reply ul {
-  padding-left: 22px;
-}
-.reply li + li {
-  margin-top: 4px;
-}
-.reply a {
-  color: var(--color-ice);
-  cursor: pointer;
 }
 .cmds > div {
   border-top: 1px solid var(--color-line);

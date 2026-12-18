@@ -309,7 +309,7 @@ test("ChatGPT explains unrecognized local speech without sending a turn", async 
   push(10, true);
   push(50);
   await tick();
-  assert.deepEqual(events, ["Whisper 未能识别指令。请再说一次或输入指令。"]);
+  assert.deepEqual(events, ["Whisper 未能识别指令。请再说一次。"]);
   assert(!bot.server.messages.some((m) => m.method === "turn/start"));
 });
 

@@ -4,7 +4,13 @@ const { Guard } = require("../app/controls/guard");
 
 // Exercise the real command handler, including the post-action read. Supply
 // synthetic frames and intercept input before submitting any scroll command.
-module.exports = async function testReplay({ bar, driver, send, check }) {
+module.exports = async function testReplay({
+  bar,
+  driver,
+  send,
+  check,
+  paused,
+}) {
   const original = {
     scroll: driver.scroll,
     move: driver.move,
@@ -43,7 +49,7 @@ module.exports = async function testReplay({ bar, driver, send, check }) {
     await send('save workflow mixed ["label Ready","scroll down"]');
     await check('said==="Saved mixed"');
     await send("run workflow mixed");
-    await check('mode==="paused" && said==="Paused. You took over."');
+    await check(paused);
     assert.equal(frame, 0);
     assert.deepEqual(scrolls, []);
     bar.isFocused = original.isFocused;
@@ -52,7 +58,7 @@ module.exports = async function testReplay({ bar, driver, send, check }) {
     await check('said==="Saved twice"');
     await send("run workflow twice");
     if (process.platform === "linux") {
-      await check('mode==="paused" && said==="Paused. You took over."');
+      await check(paused);
       assert.deepEqual(scrolls, [600]);
       assert.equal(frame, 2);
     } else {

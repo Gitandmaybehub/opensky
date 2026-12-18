@@ -9,63 +9,61 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 | [Bar](#bar) | [Setup window](#setup-window) | [Button](#button) | [Marks](#marks) |
 | [Sheet](#sheet) | [Sky](#sky) | [Text link](#text-link) | [Cursor](#cursor) |
 | [Voice shape](#voice-shape) | [Altimeter](#altimeter) | [Status circle](#status-circle) | [Highlight ring](#highlight-ring) |
-| [Approval](#approval) | [AI choice](#ai-choice) | [Row](#row) | |
+| [Approval](#approval) | [AI choice](#ai-choice) | [Row](#row) | [Words](#words) |
 | [Notice](#notice) | [Microphone button](#microphone-button) | [Switch](#switch) | |
-| [Reply](#reply) | [Card](#card) | [Segmented control](#segmented-control) | |
-| [Settings page](#settings-page) | [Key or address field](#key-or-address-field) | [Choice list](#choice-list) | |
-| [Menu](#menu) | [Key caps](#key-caps) | [Progress line](#progress-line) | |
+| [Settings page](#settings-page) | [Card](#card) | [Segmented control](#segmented-control) | |
+| [Menu](#menu) | [Key or address field](#key-or-address-field) | [Choice list](#choice-list) | |
+| | [Key caps](#key-caps) | [Progress line](#progress-line) | |
 | | [Permission helper](#permission-helper) | [Privacy line](#privacy-line) | |
 | | [Practice coach](#practice-coach) | | |
 | | [Summary chips](#summary-chips) | | |
 
 ## Bar
 
-`.bar` · see `bar`, `bar-typing`, `bar-listening`, `bar-working`
+`.bar` · see `bar`, `bar-listening`, `bar-working`, `bar-done`
 
-Opensky’s home. Everything in daily use grows out of it and returns to it.
+Opensky’s home. A small pill with one round button. It never changes size, so the button is always in the same place.
 
 ```
-[ logo 28 ] 9 [ words or voice shape ] 9 [ state ] [ round button 30 ]
+[ logo 28 ] 9 [ name, voice shape or what it’s doing ] 9 [ round button 30 ]
 ```
 
 | Property | Value |
 | --- | --- |
 | Height | 42 |
-| Width | 240 idle, 320 pointed at or typing, otherwise fitted to its words, 400 at most |
-| Corner | `sheet` |
+| Width | 240, always |
+| Corner | `pill` |
 | Fill | `surface-top` to `surface-bottom`, edge `line` |
-| Text | `label`, cut with … only as a last resort |
+| Text | `label`, one line, cut with … when too long |
 | Place | Centered at the top of the work area, 7 below the menu bar. People can drag it, and it returns there |
 
 | State | Middle | Right side |
 | --- | --- | --- |
-| Idle | “Ask Opensky…” in `text-3` | Microphone |
-| Pointed at or typing | Their words | Settings, microphone |
-| Listening | Voice shape | Stop |
-| Working | What it’s doing, such as “Reading your budget” | Spinner, stop |
-| Waiting | “Waiting for you” | Small voice shape, stop |
+| Idle | “Opensky” in `text-2`, or “Voice is off” | Microphone, turned off when voice is |
+| Listening | Voice shape, filling the middle | Stop |
+| Working | Spinner and what it’s doing, such as “Reading your budget” | Stop |
+| Waiting | “Waiting for you” | Stop |
 | Recording | Red dot, “Recording, 0:04 of 0:10” | Stop |
-| Paused | “Paused. You took over.” | **Carry on** |
-| Done | What it did | Green tick, gone in 2 seconds |
+| Done | Green tick and what it did, gone in 2 seconds | Stop |
 
-**Behavior.** Width changes in `move` from the center, so the middle never jumps. The settings button has no size until it’s needed, but is always in the Tab order. The stop button replaces the microphone in the same spot, so a second click there always stops.
+**Behavior.** Nothing moves when the pointer is over it. The stop button replaces the microphone in the same spot, so a second click there always stops. A right-click opens Settings. There’s no text box: replies and your words appear in [Words](#words).
 
-**Accessibility.** The field is labelled “Ask Opensky”. State changes go to one polite live region.
+**Accessibility.** The round button is named “Start listening” or “Stop”. State changes go to one polite live region. Escape closes Settings or a notice, otherwise it hides Opensky.
 
-**In the app.** `app/bar.html`, `app/bar.js`, `app/bar-bounds.js`. Resize the window before growing and after shrinking, so nothing is cut off during the animation. Transparent areas must let clicks through.
+**In the app.** `app/bar.html`, `app/bar.js`, `app/bar-bounds.js`. The window can’t take the keyboard, except while Settings is open. When a sheet opens, the window grows around the pill’s top center, so the pill stays put.
 
 ## Sheet
 
-`.sheet` · see `bar-reply`, `settings`, `ask-send`
+`.sheet` · see `bar-paused`, `settings`, `ask-send`
 
-The bar, opened downward. The bar stays as its top row.
+A panel that opens under the pill. The pill stays above it, the same size.
 
 | Property | Value |
 | --- | --- |
 | Width | 352 |
-| Corner | `sheet`, the same as the bar, so it looks like one object |
+| Corner | `sheet` |
 | Padding | 4 above, 16 at the sides and below |
-| Height | Fits its content, up to the bottom of the screen less 24. Then the content scrolls and the bar stays |
+| Height | Fits its content, up to the bottom of the screen less 24. Then the content scrolls and the pill stays |
 
 Opens in `move`. Escape closes it. Only one is ever open. If it would leave the screen it shifts sideways, then returns.
 
@@ -75,7 +73,7 @@ Opens in `move`. Escape closes it. Only one is ever open. If it would leave the 
 
 A mountain ridge that rises with the voice. It proves the microphone works, so it must follow the real level. Never play a canned animation.
 
-104 by 26 when listening, 56 wide while waiting for an answer. Three layers in white and `ice`. Quiet still shows a low ridge, so it’s never mistaken for broken. Reduce Motion: the ridge changes height in place. It’s decorative to a screen reader, which hears “Listening”.
+It fills the middle of the pill, 26 high. Three layers in white and `ice`. Quiet still shows a low ridge, so it’s never mistaken for broken. Reduce Motion: the ridge changes height in place. It’s decorative to a screen reader, which hears “Listening”.
 
 ## Approval
 
@@ -101,19 +99,33 @@ A sheet that asks one question.
 
 `note()` in the script · see `off-offline`, `update-daily`, `update-ready`
 
-The same sheet with a heading, one or two sentences and two buttons. For anything that went wrong or needs a decision that isn’t an approval. Left is the quiet choice, right is the way forward. No icon and no red.
+The same sheet with a heading, one or two sentences and two buttons. For anything that went wrong or needs a decision that isn’t an approval, such as a pause with **Stop** and **Carry on**. Left is the quiet choice, right is the way forward. No icon and no red. It needs no keyboard.
 
-## Reply
+## Words
 
-`.long` · see `bar-reply`, `bar-long`
+`.words` · see `words-you`, `words-typing`, `words-reply`, `words-long`, `words-bottom`, `words-note`
 
-`label` at 1.45 line height. Bold only for the answer itself. Lists and paragraphs are 10 apart. Grows to 262 high, then scrolls. If the answer is about something visible, ring it on the screen at the same time. Text can be selected and copied. Links open in the browser after showing where they go.
+Replies, your own words and short notes, on top of any app. One dark rounded box with white text, like captions.
+
+| Property | Value |
+| --- | --- |
+| Fill | `words`, edge `line`, one soft `shadow` |
+| Corner | `sheet` |
+| Text | `words-medium` (19) by default, `words-small` (15) or `words-large` (24) in Settings, weight 560, 1.4 line height |
+| Your words | `text-2`, so they read as what you said |
+| Width | Fits the words, 560 at most, then they wrap |
+| Height | Nine lines at most, then it scrolls, keeping the newest line in view |
+| Place | Under the pill, or at the bottom of the screen |
+
+**Behavior.** A reply types out letter by letter, about 50 a second and faster when a lot is waiting, with a white dot after the last letter. Reduce Motion shows it at once. When a reply starts, your words go. A reply stays 6 seconds plus 55 ms a letter, longer while the pointer is over it, or until clicked. A click removes it. A note leaves after 4 seconds. Only bold, lists and https links are formatted, and a link opens in the browser.
+
+**In the app.** `app/words.html`, `app/words.js`, `app/words.css`. Its own see-through window, exactly as large as the box and its shadow. It never takes the keyboard, and only lets the pointer reach it while a finished reply shows.
 
 ## Settings page
 
-`.ph2` is its header · see `settings-ai`, `settings-voice`
+`.ph2` is its header · see `settings-ai`, `settings-voice`, `settings-onscreen`
 
-A sheet whose first row is a 30 back button, a `heading` title and a 30 close button. The main page keeps the bar instead, and its settings button becomes the close button. A click anywhere else closes Settings too, in the bar or in another app. It stays open while that would lose something: unsaved instructions, a shortcut being recorded, or a permission someone is turning on in the system’s settings. Pages never nest more than three deep. Each is made of rows, choice lists and at most one pair of buttons.
+A sheet whose first row is a 30 back button, a `heading` title and a 30 close button. The main page has the title “Settings” and a close button, under the pill. A right-click on the pill opens and closes it, and so does the menu. A click anywhere else closes Settings too, in the bar or in another app. It stays open while that would lose something: unsaved instructions, a shortcut being recorded, or a permission someone is turning on in the system’s settings. Pages never nest more than three deep. Each is made of rows, choice lists and at most one pair of buttons. Settings is the only time Opensky takes the keyboard.
 
 ## Menu
 
@@ -307,6 +319,6 @@ A Mac and Windows have one real pointer. When a button can’t be pressed direct
 
 ## Highlight ring
 
-`.ring` · see `bar-reply`, `practice-2`
+`.ring` · see `words-reply`, `practice-2`
 
-A 3 px `sky` outline with a soft glow, 9 outside the target. For “look here” while a reply is open. Shrinks onto the target once, then stays still.
+A 3 px `sky` outline with a soft glow, 9 outside the target. For “look here” while a reply is showing. Shrinks onto the target once, then stays still.

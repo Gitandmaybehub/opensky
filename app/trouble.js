@@ -51,8 +51,8 @@ function trouble(message, { connection, platform, tr, original = message }) {
   const pages = {
     microphone: {
       title: "Opensky can’t hear you",
-      text: "Check that the microphone is on and that Opensky may use it. You can still type.",
-      left: dismiss("Type instead"),
+      text: "Check that the microphone is on and that Opensky may use it.",
+      left: dismiss("Not now"),
       right: { label: "Turn on", act: "mic" },
     },
     access: {

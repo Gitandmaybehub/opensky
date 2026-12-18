@@ -1,10 +1,10 @@
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="docs/social.png" width="600" alt="Opensky — Your computer, by voice. Open source. Use your ChatGPT plan, your own key or local AI."></a>
+  <a href="https://saadkamal.github.io/opensky/"><img src="docs/social.png" width="600" alt="Opensky. Your computer, by voice. Open source. Use your ChatGPT plan, your own key or local AI."></a>
 </p>
 
 # The best open-source alternative to OpenAI Skydive
 
-**Opensky is a free AI desktop agent for macOS, Windows and Linux.** Tell it what to do by voice or text. It can open apps, point to buttons, click, scroll and type across windows. Sign in with ChatGPT, use your own API key, or [keep everything on your computer](docs/local.md). Voice works as soon as you install it on Mac and Windows.
+**Opensky is a free AI desktop agent for macOS, Windows and Linux.** Tell it what to do by voice. It can open apps, point to buttons, click, scroll and type across windows. On a Mac it can work inside one app window in the background while you keep your mouse and keyboard. Sign in with ChatGPT, use your own API key, or [keep everything on your computer](docs/local.md). Voice works as soon as you install it on Mac and Windows.
 
 **[Download Opensky](#download)** · [33-second demo](https://saadkamal.github.io/opensky/#demo) · [Quick start](#quick-start) · [Compare with Skydive](#opensky-vs-openai-skydive) · [FAQ](#frequently-asked-questions) · [74 languages](docs/languages/README.md)
 
@@ -39,7 +39,7 @@
 
 **Updating from 0.8.0 or earlier?** Your AI, keys and settings stay. The app looks different and setup is new, so you may want to run **Settings → More → Set up again**. Leave Smart App Control enabled on Windows.
 
-**Try it without an account or API key.** When setup asks you to choose an AI, press **Decide later** and finish. Type `label Hello` in the bar and press Enter. A label appears on your screen. Next, type `open downloads` to open your Downloads folder. Both commands run on your computer.
+**Try it without an account or API key.** When setup asks you to choose an AI, press **Decide later** and finish. Press the microphone and say “label Hello”. A label appears on your screen. Next, say “open downloads” to open your Downloads folder. Both commands run on your computer.
 
 **Voice is included on Mac and Windows.** Setup asks for your microphone and tries it with you. By default, speech becomes text on your computer. With a live conversation, your voice goes to the AI you chose. **Settings → Voice** shows who hears you, so check it before you speak. If you said no to the microphone, open **Settings → Access → Microphone**. On Linux, [add Whisper yourself](docs/local.md#add-voice-with-whisper) or let an AI that understands speech hear you.
 
@@ -74,26 +74,28 @@ Open Opensky and follow setup. It tries your microphone, helps you choose an AI,
 
 [More about each one](#choose-a-connection) · [Costs](#what-does-it-cost) · [Screenshots](#inside-opensky) · [What each company receives](SECURITY.md#what-leaves-your-computer)
 
-Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a Mac) or choose **Ask Opensky** from the menu bar or tray. It starts listening, so just talk. Or type, and it stops listening. Drag the bar to move it. Point at it to see the settings button. If another app already uses the shortcut, press a new one under **Settings → Shortcut**.
+Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a Mac) and start talking. On a Mac you can also click the waveform in the menu bar. Press either one again to stop listening. The bar is a small pill with one round button: the microphone when Opensky is idle, and **Stop** while it listens or works. What you say, and the reply, appear in a black box on the screen. Drag the pill by its logo to move it, and right-click it for **Settings**. If another app already uses the shortcut, press a new one under **Settings → Shortcut**. **Settings → On screen** changes the size and place of the words.
 
-To have Opensky ready when you sign in, turn on **Settings → Open at login**. It starts quietly and waits for the shortcut. Starting at login doesn’t turn on the microphone or screen sharing, and Opensky doesn’t listen until you open the bar. To close it completely, choose **Quit Opensky** in the menu bar or tray.
+To have Opensky ready when you sign in, turn on **Settings → Open at login**. It starts quietly and waits for the shortcut. Starting at login doesn’t turn on the microphone or screen sharing, and Opensky doesn’t listen until you press the shortcut or the microphone. To close it completely, choose **Quit Opensky** in the menu bar or tray.
 
 To open Opensky from a fully closed state, use an OS launcher shortcut. On Windows and Mac, the Start menu or Applications folder already has Opensky; pin it or make a desktop shortcut if you want one. On Linux, see [launcher shortcuts](docs/linux.md#4-open-opensky-from-a-launcher). The Omarchy binding below runs `opensky` too.
 
 > [!IMPORTANT]
-> Press or say **Stop** to end what Opensky is doing. **A live conversation shares your mic and primary screen with that company, even when you’re silent.** Opensky listens as soon as you open the bar, and stops when you hide it. On Mac and Windows, your speech is turned into text on your computer. A live conversation waits for you to press the microphone, unless you turn on **Settings → Voice → Start listening when Opensky opens**. Close private windows and watch each action. [What leaves your computer?](SECURITY.md)
+> Press or say **Stop** to end what Opensky is doing. **A live conversation shares your mic and primary screen with that company, even when you’re silent.** Opensky listens when you press the shortcut or the microphone, and keeps listening between requests until you press Stop a second time. On Mac and Windows, your speech is turned into text on your computer. A live conversation waits for you to press the microphone, unless you turn on **Settings → Voice → Start listening when Opensky opens**. Close private windows and watch each action. [What leaves your computer?](SECURITY.md)
 
-Where global shortcuts work, press <kbd>Esc</kbd> during a task to stop. Press it again within a second to hide the bar. On Hyprland, use the [stop shortcut](packaging/omarchy/opensky.lua) or run `opensky --stop`.
+Where global shortcuts work, press <kbd>Esc</kbd> during a task to stop it. Opensky keeps listening, so you can say the next thing. Press <kbd>Esc</kbd> again to stop listening too. While Opensky only listens, <kbd>Esc</kbd> stays with your apps. On Hyprland, use the [stop shortcut](packaging/omarchy/opensky.lua) or run `opensky --stop`.
 
 **Try “point to the Search button.”** Opensky checks the active window locally first. When it finds a matching control, it can point without sending a new screenshot to the model. For supported buttons, it can perform a requested click without moving your mouse. [How targeting works](docs/commands.md#how-opensky-checks-a-target)
 
 **When does it ask first?** Before it sends, buys, deletes, moves or records something, Opensky shows exactly what it’s about to do. Press or say **Allow**, or the other button. Paying and deleting need a click or a key. Prefer to approve every click and keystroke? Choose that under **Settings → Ask before**. [What it asks about](SECURITY.md#when-opensky-asks-first)
 
-**Prefer to choose by number?** On Mac, Windows or X11, type `show numbers` to label the controls in the active window. If the one you want has a 2 beside it, type `click 2` and check the preview before approving. [Choose a control by number](docs/commands.md#choose-a-control-by-number)
+**Prefer to choose by number?** On Mac, Windows or X11, say “show numbers” to label the controls in the active window. If the one you want has a 2 beside it, say “click 2” and check the preview before approving. [Choose a control by number](docs/commands.md#choose-a-control-by-number)
 
 **Doing the same thing every day?** [Save a workflow](docs/commands.md#save-and-replay-a-workflow) to repeat a short sequence of local commands. For example, save the steps for searching a page, then tell Opensky what to find each time.
 
-**Want to use your mouse while it works?** Go ahead. On Mac and Windows, Opensky shows its own blue pointer, and moving your mouse doesn’t stop it. Typing does, and so does **Stop**. On a Mac, keys and clicks from other agents don’t count. [How it shares the mouse](docs/commands.md#your-mouse-and-opensky)
+**Want to use your computer while it works?** Go ahead. On a Mac, Opensky usually works inside the window you were in, or the app you named, in the background. Your mouse, your keyboard and the app in front stay yours. Some apps, mostly ones built on Chromium or Electron such as Chrome, Slack or Discord, refuse clicks in the background. Then Opensky does that step on the whole screen with your real pointer. On the whole screen, and on Windows, Opensky shows its own blue pointer and moving your mouse doesn’t stop it. If you type, it waits for a gap in your typing before it clicks or presses a key. [How it shares the computer](docs/commands.md#your-mouse-and-opensky)
+
+**Want another app to ask Opensky?** Turn on **Settings → More → Let other apps send requests**. Then a script or another agent can run `opensky --ask "open the downloads folder"`, and Opensky does it with the same checks and questions as a spoken request. [Requests from other apps](docs/commands.md#requests-from-other-apps)
 
 ### Use your language
 
@@ -124,11 +126,11 @@ Does a sentence sound awkward in your language? [Suggest a correction in a comme
 
 Open **Settings → Voice → Language**. Leave it on **Automatic** to switch languages, or pick one for short voice commands and replies.
 
-Try typing `Desplázate hacia abajo`, `مرر للأسفل`, `Sogeza chini` or `向下滚动` in Automatic mode. All four scroll down locally. More complex requests depend on your model. The speech model in the Mac and Windows apps understands many languages. [See which commands it recognized and how long they took](docs/benchmarks/whisper.md).
+Try saying `Desplázate hacia abajo`, `مرر للأسفل`, `Sogeza chini` or `向下滚动` in Automatic mode. All four scroll down locally. More complex requests depend on your model. The speech model in the Mac and Windows apps understands many languages. [See which commands it recognized and how long they took](docs/benchmarks/whisper.md).
 
 ## Opensky vs. OpenAI Skydive
 
-Both apps let you control your desktop by voice or text. With Opensky, you choose the model and whether it processes your screen and audio locally or in the cloud.
+Both apps let you control your desktop by voice. With Opensky, you choose the model and whether it processes your screen and audio locally or in the cloud.
 
 |                  | Opensky                                                                                                               | OpenAI Skydive                                        |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -164,8 +166,8 @@ I edited together several real Linux runs, shortened the waits and added a voice
 ## Inside Opensky
 
 <table>
-<tr><td width="50%"><img src="docs/screenshots/bar-typing.png" alt="The small bar with a typed question about a budget"></td><td width="50%"><img src="docs/screenshots/bar-reply.png" alt="The bar with a short answer below it"></td></tr>
-<tr><td align="center">Type or say what you want</td><td align="center">Read the answer and ask more</td></tr>
+<tr><td width="50%"><img src="design/screens/bar-listening.jpg" alt="The small pill listening, with a Stop button"></td><td width="50%"><img src="design/screens/words-reply.jpg" alt="A short answer typed out on the screen below the pill"></td></tr>
+<tr><td align="center">Say what you want</td><td align="center">Read the answer on the screen</td></tr>
 <tr><td><img src="docs/screenshots/setup-welcome.png" alt="Setup opens on a night sky over mountains"></td><td><img src="docs/screenshots/setup-access.png" alt="Setup shows what Opensky is allowed to do"></td></tr>
 <tr><td align="center">Set up by voice</td><td align="center">Stay in control of what it can do</td></tr>
 <tr><td><img src="docs/screenshots/settings-main.png" alt="Settings inside the bar, with your AI, voice, when to ask, access and the shortcut"></td><td><img src="docs/screenshots/settings-ask.png" alt="Choose when Opensky asks: only when it matters, every click and keystroke, or never"></td></tr>
@@ -252,8 +254,8 @@ On Linux, the app doesn’t include speech recognition yet. [Add Whisper](docs/l
 
 - **ChatGPT.** Press **Use ChatGPT** and sign in. If you already use Codex, Opensky uses that sign-in. On supported models such as [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra), **Settings → Your AI → Speed → Fast** also shortens the pause that ends a command from 360 to 260 ms. It uses more of your plan. A failed request never switches you to API billing.
 - **Another model.** Open **Settings → Your AI**. Opensky suggests a few, and **More models** lists the rest that can see pictures.
-- **Live conversation.** Turn it on under **Settings → Your AI**. Your voice and screen go to that company until you stop, and it costs more. **Stop** ends both. Replies appear as text in the bar.
-- **Your own server.** For a server on this computer, use an address like `http://127.0.0.1:8080/v1`. Addresses on your home network also work without encryption. Elsewhere, use `https://`. Opensky asks the server which models it has and tests a few with a tiny picture. If yours isn’t listed, type its name. [What the server receives and how to set an environment key](SECURITY.md#custom-gateways).
+- **Live conversation.** Turn it on under **Settings → Your AI**. Your voice and screen go to that company until you stop, and it costs more. **Stop** ends both. Replies appear as text on the screen.
+- **Your own server.** For a server on this computer, use an address like `http://127.0.0.1:8080/v1`. Addresses on your home network also work without encryption. Elsewhere, use `https://`. Opensky asks the server which models it has and tests a few with a tiny picture. If yours isn’t listed, type its name in setup. [What the server receives and how to set an environment key](SECURITY.md#custom-gateways).
   For Azure OpenAI, enter `https://<resource>.openai.azure.com` and type your deployment name as the model.
 - **API keys.** Paste your key in setup, or set `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TRUSTEDROUTER_API_KEY`, `AI_GATEWAY_API_KEY`, `DEEPSEEK_API_KEY` or `OPENAI_API_KEY` before you open Opensky. One OpenRouter key works for both ways of using it.
 - **Ollama, MonstarX Studio and MiniCPM from 0.8.0.** If you connected one of these before, it keeps working. New connections to Ollama and Studio go through **Connect your own server**. MiniCPM Live can’t be chosen in the new setup.
@@ -280,30 +282,30 @@ Both Gemini Live estimates cover the same 30 commands. The difference is how lon
 
 ## Local commands
 
-Type one command at a time to skip the model. If you’re already sharing your screen or mic, press **Stop** first to end that stream.
+Say one command at a time to skip the model. If you’re already sharing your screen or mic, press **Stop** first to end that stream.
 
-Try `open downloads`, `next tab`, `zoom in`, `double click` and `bold the selection`. For a follow-up, enter `scroll down a bit`, then `a little more` within 15 seconds. The same shortcuts work by voice whenever speech is turned into text on your computer.
+Try “open downloads”, “next tab”, “zoom in”, “double click” and “bold the selection”. For a follow-up, say “scroll down a bit”, then “a little more” within 15 seconds. They run on your computer whenever speech is turned into text there. Another app can send the same commands with `--ask`.
 
 [Browse the local commands and see what stays on your computer →](docs/commands.md)
 
-| Type this                                         | What happens                                                 |
+| Say this                                          | What happens                                                 |
 | ------------------------------------------------- | ------------------------------------------------------------ |
 | `open calculator` · `open files` · `open browser` | Open an app. The available apps depend on your desktop.      |
 | `scroll down` · `scroll up 400`                   | Scroll under the pointer.                                    |
-| `click`                                           | Click at the pointer. Submit with Enter.                     |
+| `click`                                           | Click at the pointer.                                        |
 | `type Hello`                                      | Type `Hello` into the active app.                            |
 | `press primary+a`                                 | Send Command+A on Mac or Ctrl+A on Windows and Linux.        |
 | `label Look here`                                 | Show a temporary label on the screen.                        |
 | `screenshot`                                      | Copy the screen to the clipboard, replacing its contents.    |
 | `record 3`                                        | Save a silent WebM in Movies or Videos. Choose 1–15 seconds. |
 
-I ran `label` 20 times on an Apple Silicon Mac with the bar already open. The median was **7.7 ms** and the 95th percentile was **10.1 ms** from submission to the overlay update, before the screen refreshed. Try `npm run smoke` on your machine.
+I ran `label` 20 times on an Apple Silicon Mac with the bar already open, in an earlier version with a text box. The median was **7.7 ms** and the 95th percentile was **10.1 ms** from submission to the overlay update, before the screen refreshed. Try `npm run smoke` on your machine.
 
 ## Frequently asked questions
 
 ### Can I use Opensky without ChatGPT?
 
-Yes. Type [built-in commands](docs/commands.md) with no account, [run a model locally](docs/local.md) or connect another [provider](#choose-a-connection). A ChatGPT subscription is optional.
+Yes. Say [built-in commands](docs/commands.md) with no account, [run a model locally](docs/local.md) or connect another [provider](#choose-a-connection). A ChatGPT subscription is optional.
 
 ### Can voice control work offline?
 
@@ -328,7 +330,7 @@ If the transcript matches a built-in command like `scroll down`, Opensky runs it
 
 ### Why does my custom gateway show JSON instead of taking an action?
 
-If the bar shows `{"steps": ...}` or `</tool_call>`, the model may have written an action as plain text. Opensky displays text in `message.content` and only considers actions sent through `message.tool_calls`. In **Settings → Your AI**, choose a model that supports both images and native tool calls. If you run the gateway, check that it forwards tool calls in the Chat Completions response.
+If the reply on the screen shows `{"steps": ...}` or `</tool_call>`, the model may have written an action as plain text. Opensky displays text in `message.content` and only considers actions sent through `message.tool_calls`. In **Settings → Your AI**, choose a model that supports both images and native tool calls. If you run the gateway, check that it forwards tool calls in the Chat Completions response.
 
 ### Can I ask Opensky to show me where to click?
 
@@ -364,6 +366,6 @@ I built Opensky with **[GPT-6.3 Astra](https://developers.openai.com/api/docs/mo
 
 ## License
 
-Opensky is an independent project. You can use, change and fork the app under the [MIT license](LICENSE). The desktop drivers, tests and artwork are here too. You don’t need an Opensky account or a private backend. Third-party tools, models and hosted services have their own terms. [Benchmark credits](demo/README.md#credits).
+Opensky is an independent project. You can use, change and fork the app under the [MIT license](LICENSE). The desktop drivers, tests and artwork are here too. You don’t need an Opensky account or a private backend. Third-party tools, models and hosted services have their own terms. [Third-party notices](THIRD_PARTY_NOTICES.md) · [Benchmark credits](demo/README.md#credits).
 
 Copyright 2026 Saad Kamal and Opensky contributors.

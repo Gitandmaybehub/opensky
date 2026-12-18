@@ -27,6 +27,7 @@
   --color-key-side: #7f9fc6;
   --color-daylight: #eef6ff;
   --color-on-light-2: #2b4a76;
+  --color-words: #000000eb;
   --size-display: 36px;
   --size-title: 26px;
   --size-heading: 17px;
@@ -34,6 +35,9 @@
   --size-body: 15px;
   --size-label: 14px;
   --size-caption: 13px;
+  --size-words-small: 15px;
+  --size-words-medium: 19px;
+  --size-words-large: 24px;
   --size-system: 12px;
   --space-1: 4px;
   --space-2: 8px;

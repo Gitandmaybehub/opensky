@@ -75,6 +75,74 @@ test("the bar receives UI data without the privileged Electron event", () => {
   assert.deepEqual(received, ["status", "Ready"]);
 });
 
+test("the pill can't send a typed request or start the AI early", () => {
+  const { sky, calls } = bar();
+  sky.send("command", "delete everything");
+  sky.send("warm");
+  assert.deepEqual(calls, []);
+  // It may only say whether Settings needs the keyboard.
+  sky.send("keys", true);
+  sky.send("keys", false);
+  assert.deepEqual(calls, [
+    ["send", "keys", true],
+    ["send", "keys", false],
+  ]);
+});
+
+function wordsWindow() {
+  const exposed = {};
+  const calls = [];
+  load("words-preload.js", {
+    ipcRenderer: {
+      on: (...args) => calls.push(["on", ...args]),
+      send: (...args) => calls.push(["send", ...args]),
+      invoke: (...args) => calls.push(["invoke", ...args]),
+    },
+    contextBridge: {
+      exposeInMainWorld: (key, value) => (exposed[key] = value),
+    },
+  });
+  assert.deepEqual(Object.keys(exposed), ["words"]);
+  assert.deepEqual(Object.keys(exposed.words).sort(), ["on", "send"]);
+  return { words: exposed.words, calls };
+}
+
+test("the words window only hears words and only sends its four names", () => {
+  const { words, calls } = wordsWindow();
+  let received;
+  words.on((data) => (received = data));
+  const [[method, channel, dispatch]] = calls;
+  assert.deepEqual([method, channel], ["on", "words"]);
+  dispatch({ sender: {} }, { kind: "note", text: "Stopped." });
+  assert.deepEqual(received, { kind: "note", text: "Stopped." });
+  calls.length = 0;
+  for (const name of [
+    "stop",
+    "command",
+    "next",
+    "resize",
+    "opensky:review",
+    "words",
+    "unknown",
+  ])
+    words.send(name, true);
+  // Only web addresses that start with https:// may be opened.
+  words.send("words:link", "file:///etc/passwd");
+  words.send("words:link", "javascript:alert(1)");
+  words.send("words:link", { href: "https://example.com" });
+  assert.deepEqual(calls, []);
+  words.send("words:size", 300, 80);
+  words.send("words:hold", true);
+  words.send("words:dismiss");
+  words.send("words:link", "https://example.com/a");
+  assert.deepEqual(calls, [
+    ["send", "words:size", 300, 80],
+    ["send", "words:hold", true],
+    ["send", "words:dismiss"],
+    ["send", "words:link", "https://example.com/a"],
+  ]);
+});
+
 function review(decode, tall = 0) {
   const sent = [];
   const handlers = {};

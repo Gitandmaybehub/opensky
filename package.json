@@ -12,7 +12,7 @@
     "test": "node --test",
     "pack": "npm run servers && electron-builder --dir --config.appId=app.opensky.desktop.dev --config.mac.extendInfo.CFBundleDisplayName=\"Opensky Dev\"",
     "dist": "npm run servers && electron-builder",
-    "servers": "node scripts/whisper.js && node scripts/llama.js",
+    "servers": "node scripts/whisper.js && node scripts/llama.js && node scripts/cua.js",
     "whisper": "node scripts/whisper.js",
     "test:whisper": "node scripts/check-whisper.js",
     "test:llama": "node scripts/check-llama.js",
@@ -66,6 +66,14 @@
           "to": "llama",
           "filter": [
             "llama-server",
+            "LICENSE"
+          ]
+        },
+        {
+          "from": "vendor/cua/mac-${arch}",
+          "to": "cua",
+          "filter": [
+            "cua-driver",
             "LICENSE"
           ]
         }

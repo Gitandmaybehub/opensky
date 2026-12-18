@@ -1,4 +1,30 @@
 const korean = {
+  "Waiting for your keyboard": "키보드 입력을 기다리는 중",
+  "You took over.": "직접 조작하셨습니다.",
+  "Stopped.": "중지했습니다.",
+  "Let other apps send requests": "다른 앱이 요청을 보낼 수 있음",
+  "Agents on {computer} can ask Opensky with --ask":
+    "{computer}의 에이전트가 --ask로 Opensky에 요청할 수 있습니다",
+  "Voice is off": "음성이 꺼져 있음",
+  "On screen": "화면 표시",
+  Medium: "중간",
+  "Keep listening after each request": "요청 후에도 계속 듣기",
+  "Text size": "글자 크기",
+  Small: "작게",
+  Large: "크게",
+  "Show my words while I talk": "말하는 동안 내 말 표시",
+  "Replies stay": "답변 표시 시간",
+  "A while": "잠시",
+  "Until I click": "클릭할 때까지",
+  Where: "위치",
+  "Under the button": "버튼 아래",
+  "Bottom of the screen": "화면 아래쪽",
+  "Keep the button on screen": "버튼을 화면에 유지",
+  Reset: "재설정",
+  "Can’t be heard on {computer}": "{computer}에서 들을 수 없음",
+  "Work in the background": "백그라운드에서 작업",
+  "Your mouse and the app in front stay yours":
+    "마우스와 앞에 있는 앱은 계속 직접 사용할 수 있습니다",
   "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
     "Opensky가 첫 부분을 했지만 끝났는지 알 수 없습니다. 화면을 확인한 뒤 다음 단계를 요청하세요.",
   "Your voice and screen go to {service} until you stop. This can cost money.":
@@ -133,16 +159,16 @@ const korean = {
     "필요할 때 {keys}를 누르세요. 트레이와 작업 표시줄에도 있습니다.",
   "Open it from the tray whenever you need it.": "필요할 때 트레이에서 여세요.",
   "Start using Opensky": "Opensky 시작하기",
-  "Voice couldn’t start. You can skip this and type, then try again later.":
-    "음성을 시작할 수 없습니다. 건너뛰고 입력한 뒤 나중에 다시 시도할 수 있습니다.",
+  "Voice couldn’t start. You can skip this and try again later.":
+    "음성을 시작할 수 없습니다. 건너뛴 뒤 나중에 다시 시도할 수 있습니다.",
   "Heard {words}. Now try {phrase}.":
     "{words}(이)라고 들었습니다. 이제 {phrase}(이)라고 말해 보세요.",
   "It heard you": "잘 들었습니다",
   "That happened on {computer}. The sound was never saved or sent.":
     "모두 {computer}에서 처리되었습니다. 소리는 저장하거나 전송하지 않았습니다.",
   "There it is": "바로 이것입니다",
-  "Same keys to hide it. You can pick a different shortcut in Settings.":
-    "같은 키를 누르면 숨겨집니다. 설정에서 다른 단축키를 선택할 수 있습니다.",
+  "Press them once to start listening and again to stop. You can pick other keys in Settings.":
+    "한 번 누르면 듣기 시작하고, 다시 누르면 멈춥니다. 설정에서 다른 키를 선택할 수 있습니다.",
   "No answer, so Opensky stopped": "응답이 없어 Opensky가 중지했습니다",
   Stopped: "중지됨",
   "Opensky waits 24 seconds, then cancels to be safe.":
@@ -167,6 +193,7 @@ const korean = {
   "Pressing keys": "키 누르는 중",
   Scrolling: "스크롤 중",
   "Taking a screenshot": "스크린샷 찍는 중",
+  "Switching windows": "창 전환 중",
   Recording: "녹화 중",
   Thinking: "생각 중",
   "Checking the result": "결과 확인 중",
@@ -184,8 +211,8 @@ const korean = {
   "Turn on Voice first.": "먼저 음성을 켜세요.",
   "That setting couldn’t be changed.": "이 설정을 변경할 수 없습니다.",
   "Opensky couldn’t see the screen.": "Opensky가 화면을 볼 수 없습니다.",
-  "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.":
-    "아직 이 컴퓨터에서 이 언어를 텍스트로 변환할 수 없습니다. 대신 입력하거나 다른 언어를 선택하세요.",
+  "Opensky can’t turn this language into text on this computer yet. Choose another language.":
+    "아직 이 컴퓨터에서 이 언어를 텍스트로 변환할 수 없습니다. 다른 언어를 선택하세요.",
   "Your plan has no model that can see the screen yet.":
     "현재 요금제에는 화면을 볼 수 있는 모델이 없습니다.",
   "None of its models can see pictures. Load one that can, or type its name.":
@@ -232,8 +259,8 @@ const korean = {
   "On-device AI": "기기 내 AI",
   "Use another AI": "다른 AI 사용",
   "Opensky can’t hear you": "Opensky가 들을 수 없습니다",
-  "Check that the microphone is on and that Opensky may use it. You can still type.":
-    "마이크가 켜져 있고 Opensky가 사용할 수 있는지 확인하세요. 계속 입력할 수 있습니다.",
+  "Check that the microphone is on and that Opensky may use it.":
+    "마이크가 켜져 있고 Opensky가 사용할 수 있는지 확인하세요.",
   "Opensky isn’t allowed to click": "Opensky에 클릭 권한이 없습니다",
   "Turn on “Click and type” and Opensky will finish this for you.":
     "“클릭 및 입력”을 켜면 Opensky가 마무리합니다.",
@@ -335,8 +362,6 @@ const korean = {
   "The local model isn’t part of this version of Opensky.":
     "이 버전의 Opensky에는 로컬 모델이 포함되어 있지 않습니다.",
   "I couldn’t locate that control.": "해당 항목을 찾을 수 없습니다.",
-  "Ask a follow-up…": "이어서 질문하기…",
-  Send: "보내기",
   "That didn’t work": "잘되지 않았습니다",
   OK: "확인",
   "Recording, {now} of {total}": "녹화 중, {now} / {total}",
@@ -350,7 +375,6 @@ const korean = {
     "“화면 보기”가 켜집니다. Mac에 “종료 후 다시 열기”가 나오면 선택하세요.",
   "Not now": "나중에",
   "Add Opensky to the list": "Opensky를 목록에 추가",
-  "Paused. You took over.": "일시 정지됨. 직접 조작하셨습니다.",
   Paused: "일시 정지됨",
   "Carry on": "계속하기",
   Later: "나중에",
@@ -366,18 +390,13 @@ const korean = {
   "Finish setup": "설정 마치기",
   "Turn on microphone": "마이크 켜기",
   "Turn on access": "접근 권한 켜기",
-  "Stopped. Press Esc again to hide.":
-    "중지했습니다. 숨기려면 Esc를 다시 누르세요.",
   "Opening {name}": "{name} 여는 중",
   "Saved to Movies": "‘동영상’ 폴더에 저장됨",
   "Saved to Videos": "‘비디오’ 폴더에 저장됨",
   "Choose a connection in Settings and save before sharing your screen.":
     "화면을 공유하기 전에 설정에서 AI를 선택하세요.",
-  "Didn’t catch that. Try again?":
-    "잘 듣지 못했습니다. 다시 말씀해 주시겠어요?",
   "Connecting to {service}": "{service}에 연결 중",
   "Voice couldn’t start": "음성을 시작할 수 없습니다",
-  "Type instead": "대신 입력하기",
   "Try again": "다시 시도",
   "Looking at your screen": "화면을 보는 중",
   "Couldn’t find that on your screen.": "화면에서 찾을 수 없습니다.",
@@ -452,8 +471,6 @@ const korean = {
   "On your network or online": "내부 네트워크 또는 온라인",
   "Your current AI stays connected until the new one works.":
     "새 AI가 작동할 때까지 현재 AI가 유지됩니다.",
-  "Say it instead of typing": "입력하는 대신 말하세요",
-  "You can still type": "계속 입력할 수 있습니다",
   "Start listening when Opensky opens": "Opensky를 열 때 듣기 시작",
   "{service} hears you directly while you talk.":
     "말하는 동안 {service}에서 음성을 직접 듣습니다.",
@@ -467,7 +484,6 @@ const korean = {
   "Search {count} languages": "언어 {count}개 검색",
   "Search languages": "언어 검색",
   "Switches as you do": "말하는 언어에 맞춰 바뀝니다",
-  "Typing only": "입력만 가능",
   "No language with that name.": "해당 이름의 언어가 없습니다.",
   "Moving, sending, buying, deleting or recording.":
     "이동, 전송, 구매, 삭제 또는 녹화할 때.",
@@ -539,14 +555,13 @@ const korean = {
   Back: "뒤로",
   "Step {now} of {total}": "{total}단계 중 {now}단계",
   "Your computer, by voice": "목소리로 쓰는 컴퓨터",
-  "Say what you want, or type it. Opensky sees your screen and does the clicking.":
-    "원하는 것을 말하거나 입력하세요. Opensky가 화면을 보고 대신 클릭합니다.",
+  "Say what you want. Opensky sees your screen and does the clicking.":
+    "원하는 것을 말하세요. Opensky가 화면을 보고 대신 클릭합니다.",
   "Set up Opensky": "Opensky 설정하기",
   "Voice needs one more step": "음성을 쓰려면 한 단계가 더 필요합니다",
-  "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
-    "Linux 앱에는 아직 내장 음성 기능이 없습니다. 짧은 안내를 따라 추가하거나 지금은 입력하세요.",
+  "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or carry on without voice for now.":
+    "Linux 앱에는 아직 내장 음성 기능이 없습니다. 짧은 안내를 따라 추가하거나 지금은 음성 없이 계속하세요.",
   "Open the guide": "안내 열기",
-  "Type for now": "지금은 입력하기",
   "The microphone is off": "마이크가 꺼져 있습니다",
   "Microphone is off": "마이크 꺼짐",
   "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Opensky takes you straight to it.":
@@ -562,7 +577,6 @@ const korean = {
   "Open Microphone Settings": "마이크 설정 열기",
   "Things you can say": "이렇게 말해 보세요",
   "Say {phrase}": "{phrase}(이)라고 말해 보세요",
-  "Type {phrase}": "{phrase}(이)라고 입력해 보세요",
   "Go ahead. It’s listening.": "말씀하세요. 듣고 있습니다.",
   Skip: "건너뛰기",
   "Nothing yet. Check that the right microphone is selected, or skip this.":
@@ -627,10 +641,10 @@ const korean = {
   "Scroll to the end first": "먼저 끝까지 스크롤하세요",
   "Starting voice…": "음성 인식 시작 중…",
 
-  "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.":
-    "Opensky의 음성 인식 구성 요소가 일부 없습니다. 사용하려면 Opensky를 다시 설치하세요. 텍스트 입력은 계속 사용할 수 있습니다.",
-  "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
-    "음성 인식을 시작하지 못했습니다. 다시 시도하거나 Opensky를 다시 여세요. 텍스트 입력은 계속 사용할 수 있습니다.",
+  "Part of Opensky’s voice is missing. Install Opensky again to use it.":
+    "Opensky의 음성 인식 구성 요소가 일부 없습니다. 사용하려면 Opensky를 다시 설치하세요.",
+  "Voice couldn’t start. Try again, or reopen Opensky.":
+    "음성 인식을 시작하지 못했습니다. 다시 시도하거나 Opensky를 다시 여세요.",
   "Voice stopped unexpectedly. Try again.":
     "음성 인식이 예기치 않게 중단되었습니다. 다시 시도하세요.",
   "Choose TrustedRouter for this key.":
@@ -685,7 +699,6 @@ const korean = {
   "Install grim to capture your display.":
     "화면을 캡처하려면 grim을 설치하세요.",
   "Drag to move Opensky": "드래그하여 Opensky 이동",
-  "Ask Opensky…": "Opensky에 요청하세요…",
   Command: "명령",
   Settings: "설정",
   Close: "닫기",
@@ -703,8 +716,8 @@ const korean = {
 
   "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
     "{url}의 whisper-server 응답 시간이 초과되었습니다. 모델이 로드되면 새로고침하세요.",
-  "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
-    "{url}의 whisper-server에 연결할 수 없습니다. 이 컴퓨터에서 서버를 시작하세요. 텍스트 입력은 계속 사용할 수 있습니다.",
+  "Cannot reach whisper-server at {url}. Start it on this computer.":
+    "{url}의 whisper-server에 연결할 수 없습니다. 이 컴퓨터에서 서버를 시작하세요.",
   "The service at {url} did not report ready. Check the whisper-server port and model.":
     "{url}의 서비스가 준비 상태를 보고하지 않았습니다. whisper-server 포트와 모델을 확인하세요.",
 
@@ -719,8 +732,8 @@ const korean = {
   "Opensky · Working": "Opensky · 작업 중",
   "Listening…": "듣는 중…",
 
-  "Whisper didn’t recognize a command. Try again or type it.":
-    "Whisper가 명령을 인식하지 못했습니다. 다시 말하거나 직접 입력해 주세요.",
+  "Whisper didn’t recognize a command. Try again.":
+    "Whisper가 명령을 인식하지 못했습니다. 다시 말해 주세요.",
   Done: "완료",
   "Screenshot copied": "화면 캡처를 복사했습니다",
   "Connecting to ChatGPT…": "ChatGPT 연결 중…",
@@ -774,6 +787,31 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Waiting for your keyboard": "正在等待你的键盘",
+  "You took over.": "你接管了操作。",
+  "Stopped.": "已停止。",
+  "Let other apps send requests": "允许其他应用发送请求",
+  "Agents on {computer} can ask Opensky with --ask":
+    "{computer}上的智能体可以用 --ask 向 Opensky 提出请求",
+  "Voice is off": "语音已关闭",
+  "On screen": "屏幕显示",
+  Medium: "中",
+  "Keep listening after each request": "每次请求后继续聆听",
+  "Text size": "文字大小",
+  Small: "小",
+  Large: "大",
+  "Show my words while I talk": "说话时显示我的话",
+  "Replies stay": "回复显示时间",
+  "A while": "一会儿",
+  "Until I click": "直到我点击",
+  Where: "位置",
+  "Under the button": "按钮下方",
+  "Bottom of the screen": "屏幕底部",
+  "Keep the button on screen": "按钮始终显示在屏幕上",
+  Reset: "重置",
+  "Can’t be heard on {computer}": "无法在{computer}上听写",
+  "Work in the background": "在后台工作",
+  "Your mouse and the app in front stay yours": "鼠标和前台的应用仍由你使用",
   "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
     "Opensky 已完成第一部分，但无法确定是否已全部完成。请查看屏幕，然后提出下一步。",
   "Your voice and screen go to {service} until you stop. This can cost money.":
@@ -886,15 +924,15 @@ const simplifiedChinese = {
     "需要时按 {keys}。它也在托盘和任务栏中。",
   "Open it from the tray whenever you need it.": "需要时从托盘打开。",
   "Start using Opensky": "开始使用 Opensky",
-  "Voice couldn’t start. You can skip this and type, then try again later.":
-    "无法启动语音。你可以跳过并打字，稍后再试。",
+  "Voice couldn’t start. You can skip this and try again later.":
+    "无法启动语音。你可以跳过，稍后再试。",
   "Heard {words}. Now try {phrase}.": "听到了{words}。现在试试{phrase}。",
   "It heard you": "它听到了",
   "That happened on {computer}. The sound was never saved or sent.":
     "这一切都在{computer}上完成。声音从未被保存或发送。",
   "There it is": "就是它",
-  "Same keys to hide it. You can pick a different shortcut in Settings.":
-    "按相同的键即可隐藏。你可以在设置中更换快捷键。",
+  "Press them once to start listening and again to stop. You can pick other keys in Settings.":
+    "按一次开始聆听，再按一次停止。你可以在设置中更换按键。",
   "No answer, so Opensky stopped": "没有回应，Opensky 已停止",
   Stopped: "已停止",
   "Opensky waits 24 seconds, then cancels to be safe.":
@@ -919,6 +957,7 @@ const simplifiedChinese = {
   "Pressing keys": "正在按键",
   Scrolling: "正在滚动",
   "Taking a screenshot": "正在截屏",
+  "Switching windows": "正在切换窗口",
   Recording: "正在录制",
   Thinking: "正在思考",
   "Checking the result": "正在检查结果",
@@ -932,8 +971,8 @@ const simplifiedChinese = {
   "Turn on Voice first.": "请先打开语音。",
   "That setting couldn’t be changed.": "无法更改此设置。",
   "Opensky couldn’t see the screen.": "Opensky 无法看到屏幕。",
-  "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.":
-    "Opensky 目前无法在这台电脑上将此语言转成文字。请改用打字，或选择其他语言。",
+  "Opensky can’t turn this language into text on this computer yet. Choose another language.":
+    "Opensky 目前无法在这台电脑上将此语言转成文字。请选择其他语言。",
   "Your plan has no model that can see the screen yet.":
     "你的套餐中还没有能查看屏幕的模型。",
   "None of its models can see pictures. Load one that can, or type its name.":
@@ -977,8 +1016,8 @@ const simplifiedChinese = {
   "On-device AI": "本机 AI",
   "Use another AI": "使用其他 AI",
   "Opensky can’t hear you": "Opensky 听不到你",
-  "Check that the microphone is on and that Opensky may use it. You can still type.":
-    "请检查麦克风是否已打开，以及 Opensky 是否可以使用它。你仍可以打字。",
+  "Check that the microphone is on and that Opensky may use it.":
+    "请检查麦克风是否已打开，以及 Opensky 是否可以使用它。",
   "Opensky isn’t allowed to click": "Opensky 没有点按权限",
   "Turn on “Click and type” and Opensky will finish this for you.":
     "打开“点按和输入”，Opensky 就会替你完成。",
@@ -1077,8 +1116,6 @@ const simplifiedChinese = {
   "The local model isn’t part of this version of Opensky.":
     "此版本的 Opensky 不包含本地模型。",
   "I couldn’t locate that control.": "找不到该控件。",
-  "Ask a follow-up…": "继续提问…",
-  Send: "发送",
   "That didn’t work": "没有成功",
   "Recording, {now} of {total}": "正在录制，{now} / {total}",
   Answering: "正在回答",
@@ -1091,7 +1128,6 @@ const simplifiedChinese = {
     "这会打开“查看屏幕”。如果 Mac 显示“退出并重新打开”，请选择它。",
   "Not now": "暂时不要",
   "Add Opensky to the list": "将 Opensky 添加到列表",
-  "Paused. You took over.": "已暂停。你接管了操作。",
   Paused: "已暂停",
   "Carry on": "继续",
   "You can keep working.": "你可以继续工作。",
@@ -1106,14 +1142,11 @@ const simplifiedChinese = {
   "Finish setup": "完成设置",
   "Turn on microphone": "打开麦克风",
   "Turn on access": "打开权限",
-  "Stopped. Press Esc again to hide.": "已停止。再按一次 Esc 可隐藏。",
   "Opening {name}": "正在打开 {name}",
   "Saved to Movies": "已存储到“影片”文件夹",
   "Saved to Videos": "已保存到“视频”文件夹",
-  "Didn’t catch that. Try again?": "没有听清。再说一次？",
   "Connecting to {service}": "正在连接 {service}",
   "Voice couldn’t start": "无法启动语音",
-  "Type instead": "改用键盘输入",
   "Try again": "重试",
   "Looking at your screen": "正在查看你的屏幕",
   "Couldn’t find that on your screen.": "在屏幕上找不到它。",
@@ -1184,8 +1217,6 @@ const simplifiedChinese = {
   "On your network or online": "在你的网络中或在线",
   "Your current AI stays connected until the new one works.":
     "新 AI 可用之前，当前的 AI 会保持连接。",
-  "Say it instead of typing": "用说话代替打字",
-  "You can still type": "你仍可以打字",
   "Start listening when Opensky opens": "打开 Opensky 时开始聆听",
   "{service} hears you directly while you talk.":
     "说话时，{service} 会直接听到你的声音。",
@@ -1199,7 +1230,6 @@ const simplifiedChinese = {
   "Search {count} languages": "搜索 {count} 种语言",
   "Search languages": "搜索语言",
   "Switches as you do": "随你使用的语言切换",
-  "Typing only": "仅支持打字",
   "No language with that name.": "没有这个名称的语言。",
   "Moving, sending, buying, deleting or recording.":
     "移动、发送、购买、删除或录制时。",
@@ -1268,14 +1298,13 @@ const simplifiedChinese = {
   Back: "返回",
   "Step {now} of {total}": "第 {now} 步，共 {total} 步",
   "Your computer, by voice": "用声音操作电脑",
-  "Say what you want, or type it. Opensky sees your screen and does the clicking.":
-    "说出或输入你的需求。Opensky 会查看屏幕并替你点按。",
+  "Say what you want. Opensky sees your screen and does the clicking.":
+    "说出你的需求。Opensky 会查看屏幕并替你点按。",
   "Set up Opensky": "设置 Opensky",
   "Voice needs one more step": "语音还需要一步",
-  "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
-    "Linux 应用尚未内置语音。你可以按简短指南添加，或者先用打字。",
+  "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or carry on without voice for now.":
+    "Linux 应用尚未内置语音。你可以按简短指南添加，或者先不使用语音继续。",
   "Open the guide": "打开指南",
-  "Type for now": "先用打字",
   "The microphone is off": "麦克风已关闭",
   "Microphone is off": "麦克风已关闭",
   "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Opensky takes you straight to it.":
@@ -1291,7 +1320,6 @@ const simplifiedChinese = {
   "Open Microphone Settings": "打开麦克风设置",
   "Things you can say": "你可以这样说",
   "Say {phrase}": "说{phrase}",
-  "Type {phrase}": "输入{phrase}",
   "Go ahead. It’s listening.": "请说吧，它正在听。",
   Skip: "跳过",
   "Nothing yet. Check that the right microphone is selected, or skip this.":
@@ -1353,10 +1381,10 @@ const simplifiedChinese = {
   "Scroll to the end first": "请先滚动到末尾",
   "Starting voice…": "正在启动语音识别…",
 
-  "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.":
-    "Opensky 的语音识别组件不完整。要使用语音，请重新安装 Opensky。仍可输入文字。",
-  "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
-    "无法启动语音识别。请重试或重新打开 Opensky。仍可输入文字。",
+  "Part of Opensky’s voice is missing. Install Opensky again to use it.":
+    "Opensky 的语音识别组件不完整。要使用语音，请重新安装 Opensky。",
+  "Voice couldn’t start. Try again, or reopen Opensky.":
+    "无法启动语音识别。请重试或重新打开 Opensky。",
   "Voice stopped unexpectedly. Try again.": "语音识别意外停止。请重试。",
   "Choose TrustedRouter for this key.": "要使用此密钥，请选择 TrustedRouter。",
 
@@ -1401,7 +1429,6 @@ const simplifiedChinese = {
   "X11 input via xdotool.": "通过 xdotool 在 X11 中输入。",
   "Install grim to capture your display.": "请安装 grim 以截取屏幕画面。",
   "Drag to move Opensky": "拖动以移动 Opensky",
-  "Ask Opensky…": "问问 Opensky…",
   Command: "指令",
   Settings: "设置",
   Close: "关闭",
@@ -1419,8 +1446,8 @@ const simplifiedChinese = {
 
   "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
     "本机 whisper-server（{url}）响应超时。请等待模型加载完成后再刷新。",
-  "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
-    "无法连接本机的 whisper-server（{url}）。请先在这台电脑上启动服务。仍可输入文字。",
+  "Cannot reach whisper-server at {url}. Start it on this computer.":
+    "无法连接本机的 whisper-server（{url}）。请先在这台电脑上启动服务。",
   "The service at {url} did not report ready. Check the whisper-server port and model.":
     "本机服务（{url}）未报告就绪状态。请检查 whisper-server 的端口和模型。",
 
@@ -1435,8 +1462,8 @@ const simplifiedChinese = {
   "Opensky · Working": "Opensky · 正在处理",
   "Listening…": "正在聆听…",
 
-  "Whisper didn’t recognize a command. Try again or type it.":
-    "Whisper 未能识别指令。请再说一次或输入指令。",
+  "Whisper didn’t recognize a command. Try again.":
+    "Whisper 未能识别指令。请再说一次。",
   Done: "已完成",
   "Screenshot copied": "已复制截图",
   "Connecting to ChatGPT…": "正在连接 ChatGPT…",
@@ -1554,6 +1581,31 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Waiting for your keyboard": "正在等待你的鍵盤",
+  "You took over.": "你接管了操作。",
+  "Stopped.": "已停止。",
+  "Let other apps send requests": "允許其他 App 傳送請求",
+  "Agents on {computer} can ask Opensky with --ask":
+    "{computer}上的代理程式可以用 --ask 向 Opensky 提出請求",
+  "Voice is off": "語音已關閉",
+  "On screen": "螢幕顯示",
+  Medium: "中",
+  "Keep listening after each request": "每次請求後繼續聆聽",
+  "Text size": "文字大小",
+  Small: "小",
+  Large: "大",
+  "Show my words while I talk": "說話時顯示我的話",
+  "Replies stay": "回覆顯示時間",
+  "A while": "一會兒",
+  "Until I click": "直到我點按",
+  Where: "位置",
+  "Under the button": "按鈕下方",
+  "Bottom of the screen": "螢幕底部",
+  "Keep the button on screen": "按鈕始終顯示在螢幕上",
+  Reset: "重設",
+  "Can’t be heard on {computer}": "無法在{computer}上聽寫",
+  "Work in the background": "在背景工作",
+  "Your mouse and the app in front stay yours": "滑鼠和前景的 App 仍由你使用",
   "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
     "Opensky 已完成第一部分，但無法確定是否已全部完成。請查看螢幕，然後提出下一步。",
   "Your voice and screen go to {service} until you stop. This can cost money.":
@@ -1666,15 +1718,15 @@ const traditionalChinese = {
     "需要時按 {keys}。它也在系統匣和工作列中。",
   "Open it from the tray whenever you need it.": "需要時從系統匣開啟。",
   "Start using Opensky": "開始使用 Opensky",
-  "Voice couldn’t start. You can skip this and type, then try again later.":
-    "無法啟動語音。你可以略過並打字，稍後再試。",
+  "Voice couldn’t start. You can skip this and try again later.":
+    "無法啟動語音。你可以略過，稍後再試。",
   "Heard {words}. Now try {phrase}.": "聽到了{words}。現在試試{phrase}。",
   "It heard you": "它聽到了",
   "That happened on {computer}. The sound was never saved or sent.":
     "這一切都在{computer}上完成。聲音從未被儲存或傳送。",
   "There it is": "就是它",
-  "Same keys to hide it. You can pick a different shortcut in Settings.":
-    "按相同的鍵即可隱藏。你可以在設定中更換快速鍵。",
+  "Press them once to start listening and again to stop. You can pick other keys in Settings.":
+    "按一次開始聆聽，再按一次停止。你可以在設定中更換按鍵。",
   "No answer, so Opensky stopped": "沒有回應，Opensky 已停止",
   Stopped: "已停止",
   "Opensky waits 24 seconds, then cancels to be safe.":
@@ -1699,6 +1751,7 @@ const traditionalChinese = {
   "Pressing keys": "正在按鍵",
   Scrolling: "正在捲動",
   "Taking a screenshot": "正在截圖",
+  "Switching windows": "正在切換視窗",
   Recording: "正在錄製",
   Thinking: "正在思考",
   "Checking the result": "正在檢查結果",
@@ -1712,8 +1765,8 @@ const traditionalChinese = {
   "Turn on Voice first.": "請先開啟語音。",
   "That setting couldn’t be changed.": "無法更改此設定。",
   "Opensky couldn’t see the screen.": "Opensky 無法看到螢幕。",
-  "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.":
-    "Opensky 目前無法在這台電腦上將此語言轉成文字。請改用打字，或選擇其他語言。",
+  "Opensky can’t turn this language into text on this computer yet. Choose another language.":
+    "Opensky 目前無法在這台電腦上將此語言轉成文字。請選擇其他語言。",
   "Your plan has no model that can see the screen yet.":
     "你的方案中還沒有能查看螢幕的模型。",
   "None of its models can see pictures. Load one that can, or type its name.":
@@ -1757,8 +1810,8 @@ const traditionalChinese = {
   "On-device AI": "裝置端 AI",
   "Use another AI": "使用其他 AI",
   "Opensky can’t hear you": "Opensky 聽不到你",
-  "Check that the microphone is on and that Opensky may use it. You can still type.":
-    "請檢查麥克風是否已開啟，以及 Opensky 是否可以使用它。你仍可以打字。",
+  "Check that the microphone is on and that Opensky may use it.":
+    "請檢查麥克風是否已開啟，以及 Opensky 是否可以使用它。",
   "Opensky isn’t allowed to click": "Opensky 沒有點按權限",
   "Turn on “Click and type” and Opensky will finish this for you.":
     "開啟「點按與輸入」，Opensky 就會替你完成。",
@@ -1857,8 +1910,6 @@ const traditionalChinese = {
   "The local model isn’t part of this version of Opensky.":
     "此版本的 Opensky 不包含本機模型。",
   "I couldn’t locate that control.": "找不到該控制項。",
-  "Ask a follow-up…": "繼續提問…",
-  Send: "傳送",
   "That didn’t work": "沒有成功",
   "Recording, {now} of {total}": "正在錄製，{now} / {total}",
   Answering: "正在回答",
@@ -1871,7 +1922,6 @@ const traditionalChinese = {
     "這會開啟「查看螢幕」。如果 Mac 顯示「結束並重新打開」，請選擇它。",
   "Not now": "暫時不要",
   "Add Opensky to the list": "將 Opensky 加入列表",
-  "Paused. You took over.": "已暫停。你接手了操作。",
   Paused: "已暫停",
   "Carry on": "繼續",
   "You can keep working.": "你可以繼續工作。",
@@ -1886,14 +1936,11 @@ const traditionalChinese = {
   "Finish setup": "完成設定",
   "Turn on microphone": "開啟麥克風",
   "Turn on access": "開啟權限",
-  "Stopped. Press Esc again to hide.": "已停止。再按一次 Esc 可隱藏。",
   "Opening {name}": "正在開啟 {name}",
   "Saved to Movies": "已儲存到「影片」檔案夾",
   "Saved to Videos": "已儲存到「影片」資料夾",
-  "Didn’t catch that. Try again?": "沒有聽清楚。再說一次？",
   "Connecting to {service}": "正在連接 {service}",
   "Voice couldn’t start": "無法啟動語音",
-  "Type instead": "改用鍵盤輸入",
   "Try again": "重試",
   "Looking at your screen": "正在查看你的螢幕",
   "Couldn’t find that on your screen.": "在螢幕上找不到它。",
@@ -1964,8 +2011,6 @@ const traditionalChinese = {
   "On your network or online": "在你的網路中或線上",
   "Your current AI stays connected until the new one works.":
     "新 AI 可用之前，目前的 AI 會保持連接。",
-  "Say it instead of typing": "用說話代替打字",
-  "You can still type": "你仍可以打字",
   "Start listening when Opensky opens": "開啟 Opensky 時開始聆聽",
   "{service} hears you directly while you talk.":
     "說話時，{service} 會直接聽到你的聲音。",
@@ -1979,7 +2024,6 @@ const traditionalChinese = {
   "Search {count} languages": "搜尋 {count} 種語言",
   "Search languages": "搜尋語言",
   "Switches as you do": "隨你使用的語言切換",
-  "Typing only": "僅支援打字",
   "No language with that name.": "沒有這個名稱的語言。",
   "Moving, sending, buying, deleting or recording.":
     "移動、傳送、購買、刪除或錄製時。",
@@ -2049,14 +2093,13 @@ const traditionalChinese = {
   Back: "返回",
   "Step {now} of {total}": "第 {now} 步，共 {total} 步",
   "Your computer, by voice": "用聲音操作電腦",
-  "Say what you want, or type it. Opensky sees your screen and does the clicking.":
-    "說出或輸入你的需求。Opensky 會查看螢幕並替你點按。",
+  "Say what you want. Opensky sees your screen and does the clicking.":
+    "說出你的需求。Opensky 會查看螢幕並替你點按。",
   "Set up Opensky": "設定 Opensky",
   "Voice needs one more step": "語音還需要一步",
-  "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
-    "Linux 應用程式尚未內建語音。你可以依簡短指南加入，或先用打字。",
+  "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or carry on without voice for now.":
+    "Linux 應用程式尚未內建語音。你可以依簡短指南加入，或先不使用語音繼續。",
   "Open the guide": "開啟指南",
-  "Type for now": "先用打字",
   "The microphone is off": "麥克風已關閉",
   "Microphone is off": "麥克風已關閉",
   "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Opensky takes you straight to it.":
@@ -2072,7 +2115,6 @@ const traditionalChinese = {
   "Open Microphone Settings": "開啟麥克風設定",
   "Things you can say": "你可以這樣說",
   "Say {phrase}": "說{phrase}",
-  "Type {phrase}": "輸入{phrase}",
   "Go ahead. It’s listening.": "請說吧，它正在聽。",
   Skip: "略過",
   "Nothing yet. Check that the right microphone is selected, or skip this.":
@@ -2134,10 +2176,10 @@ const traditionalChinese = {
   "Scroll to the end first": "請先捲動到最後",
   "Starting voice…": "正在啟動語音辨識…",
 
-  "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.":
-    "Opensky 的語音辨識元件不完整。若要使用語音，請重新安裝 Opensky。仍可輸入文字。",
-  "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
-    "無法啟動語音辨識。請再試一次或重新開啟 Opensky。仍可輸入文字。",
+  "Part of Opensky’s voice is missing. Install Opensky again to use it.":
+    "Opensky 的語音辨識元件不完整。若要使用語音，請重新安裝 Opensky。",
+  "Voice couldn’t start. Try again, or reopen Opensky.":
+    "無法啟動語音辨識。請再試一次或重新開啟 Opensky。",
   "Voice stopped unexpectedly. Try again.": "語音辨識意外停止。請再試一次。",
   "Choose TrustedRouter for this key.": "要使用此金鑰，請選擇 TrustedRouter。",
 
@@ -2182,7 +2224,6 @@ const traditionalChinese = {
   "X11 input via xdotool.": "透過 xdotool 在 X11 中輸入。",
   "Install grim to capture your display.": "請安裝 grim 以擷取螢幕畫面。",
   "Drag to move Opensky": "拖曳以移動 Opensky",
-  "Ask Opensky…": "問問 Opensky…",
   Command: "指令",
   Settings: "設定",
   Close: "關閉",
@@ -2200,8 +2241,8 @@ const traditionalChinese = {
 
   "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
     "本機 whisper-server（{url}）回應逾時。請等模型載入完成後再重新整理。",
-  "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
-    "無法連線至本機的 whisper-server（{url}）。請先在這台電腦上啟動服務。仍可輸入文字。",
+  "Cannot reach whisper-server at {url}. Start it on this computer.":
+    "無法連線至本機的 whisper-server（{url}）。請先在這台電腦上啟動服務。",
   "The service at {url} did not report ready. Check the whisper-server port and model.":
     "本機服務（{url}）未回報就緒狀態。請檢查 whisper-server 的連接埠和模型。",
 
@@ -2216,8 +2257,8 @@ const traditionalChinese = {
   "Opensky · Working": "Opensky · 正在處理",
   "Listening…": "正在聆聽…",
 
-  "Whisper didn’t recognize a command. Try again or type it.":
-    "Whisper 無法辨識指令。請再說一次或輸入指令。",
+  "Whisper didn’t recognize a command. Try again.":
+    "Whisper 無法辨識指令。請再說一次。",
   Done: "已完成",
   "Screenshot copied": "已複製螢幕截圖",
   "Connecting to ChatGPT…": "正在連線至 ChatGPT…",

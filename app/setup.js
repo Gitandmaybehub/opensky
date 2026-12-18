@@ -168,7 +168,6 @@ const scrollPhrase = () =>
   spokenLanguage()?.id === "en"
     ? "Scroll down"
     : spokenLanguage()?.examples?.[0] || "Scroll down";
-const spoken = () => prefs.voice;
 
 const screens = {
   welcome() {
@@ -190,7 +189,7 @@ const screens = {
       copy(
         tr("Your computer, by voice"),
         tr(
-          "Say what you want, or type it. Opensky sees your screen and does the clicking.",
+          "Say what you want. Opensky sees your screen and does the clicking.",
         ),
       ),
       foot(primary(tr("Set up Opensky"), after)),
@@ -204,12 +203,12 @@ const screens = {
         copy(
           tr("Voice needs one more step"),
           tr(
-            "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.",
+            "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or carry on without voice for now.",
           ),
         ),
         foot(
           link(tr("Open the guide"), () => sky.invoke("getKey", "voiceGuide")),
-          primary(tr("Type for now"), withoutVoice),
+          primary(tr("Continue without voice"), withoutVoice),
         ),
       );
       return;
@@ -243,7 +242,7 @@ const screens = {
             ),
           ),
       foot(
-        link(tr(off ? "Type instead" : "Continue without voice"), withoutVoice),
+        link(tr("Continue without voice"), withoutVoice),
         primary(
           tr(off ? "Open Microphone Settings" : "Turn on microphone"),
           act,
@@ -1154,7 +1153,7 @@ function voiceTrouble(error, mine) {
   if (mine !== token) return;
   if (/microphone/i.test(reason(error))) return go("mic", "mic");
   $("sub").textContent = tr(
-    "Voice couldn’t start. You can skip this and type, then try again later.",
+    "Voice couldn’t start. You can skip this and try again later.",
   );
 }
 function heard({ text, scroll, failed, reason }) {
@@ -1214,7 +1213,7 @@ async function pressed() {
   if (step !== "shortcut" || $("next")) return;
   view.querySelector("h1").textContent = tr("There it is");
   $("sub").textContent = tr(
-    "Same keys to hide it. You can pick a different shortcut in Settings.",
+    "Press them once to start listening and again to stop. You can pick other keys in Settings.",
   );
   announce(tr("There it is"));
   const next = primary(tr("Continue"), after);
@@ -1247,9 +1246,7 @@ function coach(done) {
   const current = tasks[task];
   const phrase = say(tr(current.ask));
   sky.send("guide", {
-    title: done
-      ? tr(current.done[0])
-      : tr(spoken() ? "Say {phrase}" : "Type {phrase}", { phrase }),
+    title: done ? tr(current.done[0]) : tr("Say {phrase}", { phrase }),
     text: tr(done ? current.done[1] : current.text),
     at: task,
     done,

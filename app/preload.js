@@ -6,16 +6,9 @@ contextBridge.exposeInMainWorld("sky", {
   },
   send: (name, ...args) => {
     if (
-      [
-        "resize",
-        "stop",
-        "hide",
-        "result",
-        "audio",
-        "command",
-        "next",
-        "warm",
-      ].includes(name)
+      ["resize", "stop", "hide", "result", "audio", "next", "keys"].includes(
+        name,
+      )
     )
       ipc.send(name, ...args);
   },

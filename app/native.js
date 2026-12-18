@@ -145,6 +145,9 @@ function quartz() {
   return {
     // Input that another program sends, like another agent, never counts.
     typing: () => idle(1, 10) < 0.032 && (own()?.typed() ?? true),
+    // Whether the person's own hands pressed a key in the last moments.
+    typedLately: (ms) =>
+      own() ? own().typed(ms) : idle(1, 10) < Math.min(ms, 250) / 1000,
     pressing: () =>
       [0, 1, 2].some(
         (button) => held(1, button) && (own()?.holds(button) ?? true),
