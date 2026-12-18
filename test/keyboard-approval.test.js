@@ -54,8 +54,13 @@ function desktop(platform) {
     "./controls/platform": {
       platformAccess: () => ({
         close() {},
-        async run() {
-          return null;
+        async run(method) {
+          if (!state.controls) return null;
+          if (method === "snapshot")
+            return { window: "front", controls: state.controls };
+          if (method !== "press") return true;
+          state.pressed = (state.pressed ?? 0) + 1;
+          return state.slow ? null : true;
         },
       }),
     },
@@ -101,7 +106,7 @@ function desktop(platform) {
       guard.delay = async () => {};
       state.listening = () => progress("Listening…");
       state.cameFrom = (app) => { previous = app };
-      return { act, actForModel, cancel, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
+      return { act, actForModel, cancel, guard, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
     ["require", "process", "state"],
     { filename },
   );
@@ -116,6 +121,56 @@ function desktop(platform) {
 const click = { action: "click", x: 500, y: 500 };
 const type = { action: "type", text: "hello" };
 const press = { action: "press", text: "enter" };
+// Clear on a calculator that already shows 0 changes nothing in the picture.
+// The app took the press, so the keys after it in the same batch still go.
+test("a button the app pressed lets the rest of the batch go on", async () => {
+  const desk = desktop("darwin");
+  desk.controls = [
+    {
+      id: "clear",
+      role: "button",
+      name: "Clear",
+      x: 450,
+      y: 450,
+      width: 100,
+      height: 100,
+    },
+  ];
+  await desk.guard.observe("1");
+  const said = await desk.act([click, { action: "click", x: 200, y: 200 }]);
+  assert.equal(desk.pressed, 1);
+  assert.deepEqual(desk.clicks, [[200, 200]]);
+  assert.doesNotMatch(said, /skipped/);
+});
+// A busy Mac can answer a press too late. Nothing more is sent, and the
+// model looks at the new screen instead of the whole request stopping.
+test("an unconfirmed press stops the batch and lets the model look again", async () => {
+  const desk = desktop("darwin");
+  desk.controls = [
+    {
+      id: "clear",
+      role: "button",
+      name: "Clear",
+      x: 450,
+      y: 450,
+      width: 100,
+      height: 100,
+    },
+  ];
+  desk.slow = true;
+  const other = { action: "click", x: 200, y: 200 };
+  for (let i = 0; i < 2; i++) {
+    await desk.guard.observe("1");
+    assert.match(
+      await desk.actForModel([click, other]),
+      /couldn’t confirm[^]*only press it again if/,
+    );
+  }
+  await desk.guard.observe("1");
+  await assert.rejects(desk.actForModel([click, other]), /No second click/);
+  assert.equal(desk.pressed, 3);
+  assert.deepEqual(desk.clicks, []);
+});
 test("resuming speech restores a bar parked by an interrupted screen request", () => {
   const desk = desktop("darwin");
   desk.listening();

@@ -85,7 +85,7 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
-const { compact, BarBounds } = require("./bar-bounds");
+const { compact, BarBounds, screenChanged } = require("./bar-bounds");
 const {
   Visibility,
   everywhere,
@@ -1377,6 +1377,11 @@ async function act(steps, localOnly = false) {
 // sent. The model gets a fresh look and carries on from what it shows. If the
 // screen changes there three times in a row, Opensky pauses as before.
 const targetChanged = "Paused · The target changed. Ask again.";
+// The app didn't answer a press in time, or the button was no longer the one
+// in the picture. Opensky never presses it again by itself. The model sees
+// the new screen and decides.
+const unconfirmed =
+  "Paused · Couldn’t confirm this button. No second click was sent.";
 let lookedAgain = 0;
 async function actForModel(steps, localOnly) {
   try {
@@ -1385,24 +1390,29 @@ async function actForModel(steps, localOnly) {
     return result;
   } catch (e) {
     const message = e?.message;
-    const changed =
-      message === targetChanged ||
-      message === tr(targetChanged) ||
-      originals.get(message) === targetChanged;
-    if (localOnly || !changed || ++lookedAgain > 2) {
+    const says = (text) =>
+      message === text ||
+      message === tr(text) ||
+      originals.get(message) === text;
+    const unsure = says(unconfirmed);
+    if (localOnly || !(unsure || says(targetChanged)) || ++lookedAgain > 2) {
       lookedAgain = 0;
       throw e;
     }
     const { step = 0, result = "", started = false } = e.progress ?? {};
     // "Never repeat a failing action" is in the instructions. This one didn’t
     // fail, so the model may do it again once the new screen still shows it.
-    const note = started
-      ? "The screen changed while step " +
+    const note = unsure
+      ? "Opensky couldn’t confirm that the button in step " +
         (step + 1) +
-        " was typing, so only part of the text went in and nothing more was sent. Check the new screen before you continue."
-      : "The screen changed before step " +
-        (step + 1) +
-        ", so nothing from that step on was sent. That step didn’t fail. Check the new screen, and if the target is still there, do the remaining steps again.";
+        " was pressed, and sent nothing after it. It may or may not have been pressed. Check the new screen first, and only press it again if the screen shows that it wasn’t."
+      : started
+        ? "The screen changed while step " +
+          (step + 1) +
+          " was typing, so only part of the text went in and nothing more was sent. Check the new screen before you continue."
+        : "The screen changed before step " +
+          (step + 1) +
+          ", so nothing from that step on was sent. That step didn’t fail. Check the new screen, and if the target is still there, do the remaining steps again.";
     return [result, note].filter(Boolean).join(" ");
   }
 }
@@ -1521,6 +1531,9 @@ async function executeSteps(steps, localOnly, resolveStep, progress) {
     if (before.pressed) {
       tapPointer();
       await delay(55);
+      // The app took the press, so the click arrived. What follows in the
+      // same batch may go on, such as the next key of a calculator.
+      arrived = true;
       await verify();
       if (guard.unverified) break;
       continue;
@@ -2368,9 +2381,12 @@ else
       )
         open();
     });
-    function displayChanged() {
+    function displayChanged(_event, _display, changed) {
       if (bar.isDestroyed()) return;
-      if (busy || reviewing() || numbers.active || numberedEpoch === epoch)
+      if (
+        screenChanged(changed) &&
+        (busy || reviewing() || numbers.active || numberedEpoch === epoch)
+      )
         stop(tr("Display changed. Ask again."));
       position();
     }

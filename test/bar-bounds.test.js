@@ -1,8 +1,18 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { compact, BarBounds } = require("../app/bar-bounds");
+const { compact, BarBounds, screenChanged } = require("../app/bar-bounds");
 
 const area = { x: -1440, y: 30, width: 1440, height: 850 };
+
+test("only a display that moved, resized or turned counts as changed", () => {
+  // The Dock hiding or a new color profile leaves every position in place.
+  assert.equal(screenChanged(["workArea"]), false);
+  assert.equal(screenChanged([]), false);
+  for (const metric of ["bounds", "scaleFactor", "rotation"])
+    assert.equal(screenChanged(["workArea", metric]), true);
+  // An unplugged display comes without a list.
+  assert.equal(screenChanged(undefined), true);
+});
 
 test("the bar is compact and Settings opens around the same center", () => {
   const bar = new BarBounds();
