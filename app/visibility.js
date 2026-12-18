@@ -65,15 +65,18 @@ function watchActiveWindow(win, onActive, intervalMs = 200) {
 
 // Give the keyboard back to the window people came from. Windows can leave the
 // bar focused after both steps, and Opensky would take that for a takeover.
+// So can a Mac: the bar is a panel, and a panel stays the key window after
+// another app becomes active. Hiding it for a moment ends that.
 function letGo(win, target, focus, platform = process.platform) {
   win.blur();
   if (target) focus?.(target);
-  if (platform !== "win32" || !win.isVisible() || !win.isFocused())
+  if (platform === "linux" || !win.isVisible() || !win.isFocused())
     return false;
   win.hide();
   win.showInactive();
   if (target) focus?.(target);
-  return true;
+  // Only Windows can still refuse. The caller checks that case again.
+  return platform === "win32";
 }
 
 // A window can be painted, and shown, before its scripts run. What the app says

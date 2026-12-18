@@ -51,4 +51,17 @@ class BarBounds {
     return this.last;
   }
 }
-module.exports = { compact, BarBounds };
+// A screenshot covers the whole display. The Dock or the menu bar coming and
+// going only changes the room left for windows, and so does a new color
+// profile. Positions on the screen stay where they were. Without a list of
+// what changed, such as when a display is unplugged, assume the worst.
+function screenChanged(changed) {
+  return (
+    !Array.isArray(changed) ||
+    changed.some((metric) =>
+      ["bounds", "scaleFactor", "rotation"].includes(metric),
+    )
+  );
+}
+
+module.exports = { compact, BarBounds, screenChanged };

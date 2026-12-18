@@ -67,6 +67,8 @@ class ChatCompletions {
     this.rate = this.constructor.rate;
     this.speech = new Speech(
       () => {
+        // While a request runs, wait to hear whether this is words.
+        if (this.speech.recognize && this.working) return;
         this.interrupt();
         this.status("Listening…");
       },
@@ -81,18 +83,39 @@ class ChatCompletions {
   }
   async ask(text, audio, pending) {
     if (this.closed) return;
-    this.turn?.abort();
     const { label } = this.constructor;
     const endpoint = this.constructor.endpoint ?? this.endpoint;
     const turn = pending?.controller ?? new AbortController();
-    this.turn = turn;
+    // A sound while a request runs only replaces it once it turns out to be
+    // words. A cough, music or another agent's voice leaves the work alone.
+    const local = !!(audio && this.speech.recognize);
+    const running = local ? this.working : null;
+    if (running) this.hearing = turn;
+    else {
+      this.turn?.abort();
+      this.turn = turn;
+      if (!local) this.working = turn;
+    }
     try {
-      if (audio && this.speech.recognize) {
-        this.arm();
-        this.status("Transcribing locally…");
-        text = await this.speech.transcript(audio, turn.signal, pending);
-        if (turn.signal.aborted) return;
-        if (!text) return noTranscript(this);
+      if (local) {
+        if (running) {
+          text = await this.speech
+            .transcript(audio, turn.signal, pending)
+            .catch(() => "");
+          if (turn.signal.aborted || this.closed || !text) return;
+          this.hearing = null;
+          this.turn?.abort();
+          this.cancel();
+          this.turn = turn;
+          this.arm();
+        } else {
+          this.arm();
+          this.status("Transcribing locally…");
+          text = await this.speech.transcript(audio, turn.signal, pending);
+          if (turn.signal.aborted) return;
+          if (!text) return noTranscript(this);
+        }
+        this.working = turn;
         this.partial?.(text);
         const workflow = this.workflow?.(text);
         if (workflow) {
@@ -239,6 +262,9 @@ class ChatCompletions {
           ? this.failure(e)
           : e.message,
       );
+    } finally {
+      if (this.working === turn) this.working = null;
+      if (this.hearing === turn) this.hearing = null;
     }
   }
   // Services with another request format replace these two.
@@ -266,12 +292,16 @@ class ChatCompletions {
   }
   interrupt() {
     this.turn?.abort();
+    this.hearing?.abort();
+    this.working = this.hearing = null;
     this.speech.reset();
     this.cancel();
   }
   close() {
     this.closed = true;
     this.turn?.abort();
+    this.hearing?.abort();
+    this.working = this.hearing = null;
     this.speech.reset();
     this.history = [];
   }

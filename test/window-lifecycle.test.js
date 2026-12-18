@@ -120,11 +120,11 @@ test("the bar really gives the keyboard back on Windows", () => {
   assert.equal(win.isFocused(), false);
   assert.equal(win.isVisible(), true);
   assert.deepEqual(calls, ["notes", "notes"]);
-  // No flicker when blur was enough, and none on a Mac.
+  // No flicker when blur was enough.
   for (const platform of ["win32", "darwin"]) {
     const other = fakeWindow();
     other.setFocused(true);
-    other.blur = () => platform === "win32" && other.setFocused(false);
+    other.blur = () => other.setFocused(false);
     other.hide = () => assert.fail("The bar disappeared");
     assert.equal(letGo(other, null, focus, platform), false);
   }
@@ -150,6 +150,21 @@ test("on a Mac the bar gives the keyboard back to the app people came from", () 
   );
   assert.equal(win.isFocused(), false);
   assert.deepEqual(calls, ["com.apple.TextEdit"]);
+  // A panel can stay the key window after TextEdit is active. Seen on a Mac
+  // with Calculator in front: every typed request paused as a takeover.
+  const panel = fakeWindow();
+  panel.setFocused(true);
+  panel.blur = () => {};
+  const { hide } = panel;
+  panel.hide = () => (hide(), panel.setFocused(false));
+  calls.length = 0;
+  assert.equal(
+    letGo(panel, textEdit, (app) => calls.push(app.id), "darwin"),
+    false,
+  );
+  assert.equal(panel.isFocused(), false);
+  assert.equal(panel.isVisible(), true);
+  assert.deepEqual(calls, ["com.apple.TextEdit", "com.apple.TextEdit"]);
   // Nothing to activate elsewhere, or without an app to go back to.
   assert.equal(activateApp(textEdit, "linux"), false);
   assert.equal(activateApp(null, "darwin"), false);

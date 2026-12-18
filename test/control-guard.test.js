@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { validate } = require("../app/commands");
 const { Guard, needsReview } = require("../app/controls/guard");
+const { windowArea, frontWindowPlace } = require("../app/controls/front");
 const { controlMap, hints, hit, cleanName } = require("../app/controls/map");
 const { Access } = require("../app/controls/platform");
 const {
@@ -656,4 +657,46 @@ test("open aliases resolve to listed programs and still run without review", () 
     const [step] = validate([{ action: "open", text }]);
     assert.equal(needsReview(step), false, text);
   }
+});
+test("before keys, only the window that gets them has to look the same", async () => {
+  for (const area of [{ x: 100, y: 80, width: 500, height: 400 }, null]) {
+    const seen = [];
+    const guard = new Guard({
+      bounds: () => bounds,
+      access: new Access({ snapshot: () => view(button) }, 120),
+      read: async () => "frame",
+      patchMatches: (a, b, step) => (seen.push(step), true),
+      approve: async () => true,
+      showLabel() {},
+      delay: noop,
+      area: () => area,
+    });
+    await guard.before({ action: "type", text: "hi" }, noop);
+    await guard.before({ action: "press", text: "enter" }, noop);
+    await guard.before({ action: "record", seconds: 3 }, noop);
+    assert.deepEqual(
+      seen.map((step) => step.area ?? null),
+      [area, area, null],
+    );
+  }
+});
+test("a window's place becomes its part of the screenshot", () => {
+  const display = { x: 0, y: 0, width: 1000, height: 500 };
+  assert.deepEqual(
+    windowArea({ x: 100, y: 50, width: 400, height: 200 }, display),
+    { x: 100, y: 100, width: 400, height: 400 },
+  );
+  assert.deepEqual(
+    windowArea({ x: -100, y: 0, width: 300, height: 600 }, display),
+    { x: 0, y: 0, width: 200, height: 1000 },
+  );
+  for (const frame of [
+    { x: 2000, y: 0, width: 300, height: 300 },
+    { x: 0, y: 0, width: 4, height: 300 },
+    { x: NaN, y: 0, width: 300, height: 300 },
+    null,
+  ])
+    assert.equal(windowArea(frame, display), null);
+  assert.equal(frontWindowPlace(501, "linux"), null);
+  assert.equal(frontWindowPlace(0, "darwin"), null);
 });

@@ -54,8 +54,13 @@ function desktop(platform) {
     "./controls/platform": {
       platformAccess: () => ({
         close() {},
-        async run() {
-          return null;
+        async run(method) {
+          if (!state.controls) return null;
+          if (method === "snapshot")
+            return { window: "front", controls: state.controls };
+          if (method !== "press") return true;
+          state.pressed = (state.pressed ?? 0) + 1;
+          return state.slow ? null : true;
         },
       }),
     },
@@ -63,6 +68,7 @@ function desktop(platform) {
       ...require("../app/controls/front"),
       frontApp: () => (platform === "darwin" ? (state.active ?? null) : null),
       frontWindow: () => state.answers?.shift() ?? state.focus,
+      frontWindowPlace: () => state.place ?? null,
       activateApp(app) {
         state.activated.push(app?.id);
         state.active = app;
@@ -100,7 +106,7 @@ function desktop(platform) {
       guard.delay = async () => {};
       state.listening = () => progress("Listening…");
       state.cameFrom = (app) => { previous = app };
-      return { act, cancel, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
+      return { act, actForModel, cancel, guard, stop: () => ipcMain.emit("stop", { sender: bar.webContents }) };`,
     ["require", "process", "state"],
     { filename },
   );
@@ -115,6 +121,56 @@ function desktop(platform) {
 const click = { action: "click", x: 500, y: 500 };
 const type = { action: "type", text: "hello" };
 const press = { action: "press", text: "enter" };
+// Clear on a calculator that already shows 0 changes nothing in the picture.
+// The app took the press, so the keys after it in the same batch still go.
+test("a button the app pressed lets the rest of the batch go on", async () => {
+  const desk = desktop("darwin");
+  desk.controls = [
+    {
+      id: "clear",
+      role: "button",
+      name: "Clear",
+      x: 450,
+      y: 450,
+      width: 100,
+      height: 100,
+    },
+  ];
+  await desk.guard.observe("1");
+  const said = await desk.act([click, { action: "click", x: 200, y: 200 }]);
+  assert.equal(desk.pressed, 1);
+  assert.deepEqual(desk.clicks, [[200, 200]]);
+  assert.doesNotMatch(said, /skipped/);
+});
+// A busy Mac can answer a press too late. Nothing more is sent, and the
+// model looks at the new screen instead of the whole request stopping.
+test("an unconfirmed press stops the batch and lets the model look again", async () => {
+  const desk = desktop("darwin");
+  desk.controls = [
+    {
+      id: "clear",
+      role: "button",
+      name: "Clear",
+      x: 450,
+      y: 450,
+      width: 100,
+      height: 100,
+    },
+  ];
+  desk.slow = true;
+  const other = { action: "click", x: 200, y: 200 };
+  for (let i = 0; i < 2; i++) {
+    await desk.guard.observe("1");
+    assert.match(
+      await desk.actForModel([click, other]),
+      /couldn’t confirm[^]*only press it again if/,
+    );
+  }
+  await desk.guard.observe("1");
+  await assert.rejects(desk.actForModel([click, other]), /No second click/);
+  assert.equal(desk.pressed, 3);
+  assert.deepEqual(desk.clicks, []);
+});
 test("resuming speech restores a bar parked by an interrupted screen request", () => {
   const desk = desktop("darwin");
   desk.listening();
@@ -342,4 +398,51 @@ test("linux still stops when the mouse moves, because there is only one", async 
   const tab = { action: "press", text: "tab" };
   await assert.rejects(desk.act([tab, tab]), /You took control/);
   assert.equal(desk.keys.length, 1);
+});
+// Other agents can move things while the model decides. A changed target
+// sends nothing more, and the model looks again instead of stopping.
+test("a changed target lets the model look again, then pauses the third time", async () => {
+  const desk = desktop("darwin");
+  desk.onReview = () => (desk.focus = "chat");
+  desk.focus = "editor";
+  assert.match(
+    await desk.actForModel([click, type]),
+    /screen changed before step 2[^]*didn’t fail/,
+  );
+  desk.focus = "editor";
+  assert.match(await desk.actForModel([type]), /before step 1/);
+  desk.focus = "editor";
+  await assert.rejects(desk.actForModel([type]), /target changed/);
+  assert.deepEqual(desk.keys, []);
+  // A step that works, and shows it worked, starts the count again.
+  desk.focus = "editor";
+  desk.onReview = undefined;
+  desk.driver.type = (text) => (
+    desk.keys.push([desk.focus, text]),
+    desk.frame++
+  );
+  await desk.actForModel([type]);
+  assert.deepEqual(desk.keys, [["editor", "hello"]]);
+  desk.onReview = () => (desk.focus = "chat");
+  desk.focus = "editor";
+  assert.match(await desk.actForModel([type]), /before step 1/);
+});
+test("the model hears when only part of the text went in", async () => {
+  const desk = desktop("darwin");
+  desk.driver.type = (text) => (
+    desk.keys.push([desk.focus, text]),
+    (desk.focus = "chat")
+  );
+  const long = { action: "type", text: "a".repeat(100) };
+  assert.match(await desk.actForModel([long]), /only part of the text went in/);
+  assert.equal(desk.keys.length, 1);
+});
+test("a typed command never looks again, and taking over still pauses", async () => {
+  const local = desktop("darwin");
+  local.focus = null;
+  await assert.rejects(local.actForModel([type], true), /target changed/);
+  const hands = desktop("darwin");
+  hands.barFocused = true;
+  await assert.rejects(hands.actForModel([type]), /You took control/);
+  assert.deepEqual([...local.keys, ...hands.keys], []);
 });

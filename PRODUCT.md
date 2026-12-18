@@ -419,6 +419,7 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 | **VOICE-7** | If it didn’t catch what you said, it lets you try again. It doesn’t guess. |
 | **VOICE-8** | If the microphone delivers nothing for 5 seconds, for example because it was unplugged, listening ends. A quiet room is fine. |
 | **VOICE-9** | Voice is never the only way. Anything you can say, you can type. |
+| **VOICE-10** | With Vercel AI Gateway or your own server, a sound while Opensky works only replaces the request once it turns out to be words. A cough or music doesn’t stop the work. |
 
 ### Screens
 
@@ -498,19 +499,19 @@ On a Mac and on Windows, Opensky has its own blue pointer, so you can see where 
 
 On Linux there’s only one pointer, so Opensky moves yours.
 
-**Before every click**, Opensky checks that you haven’t taken over, that the window is still the same and that the spot still looks the way it did. **After every click**, it looks again. If nothing changed near the click, it skips the remaining steps that depended on it.
+**Before every click**, Opensky checks that you haven’t taken over, that the window is still the same and that the spot still looks the way it did. If something changed, it sends nothing more, and the AI takes a fresh look and carries on. After three changes in a row, Opensky pauses. **After every click**, it looks again. If nothing changed near the click, it skips the remaining steps that depended on it.
 
 ### Rules
 
 | Rule | What must stay true |
 | --- | --- |
-| **ACT-1** | A click or key press is sent at most once. Opensky never repeats one by itself, even if it can’t tell whether it worked. |
-| **ACT-2** | The target is checked again right before the click. If it moved or changed, Opensky stops. |
+| **ACT-1** | A click or key press is sent at most once. Opensky never repeats one by itself, even if it can’t tell whether it worked. If an app doesn’t confirm a button press in time, nothing more is sent and the AI gets a fresh look. Three in a row pause the request. |
+| **ACT-2** | The target is checked again right before the click or key. If it moved or changed, Opensky sends nothing more for that step. The AI gets a fresh look, and three changes in a row pause the request. On a Mac, a key only needs the window in front to look the same. |
 | **ACT-3** | Typing and keys only go to the window they were meant for. If another window is in front, Opensky stops. It can check this on a Mac, on Windows and on X11, but not on Wayland. |
 | **ACT-4** | If nothing visibly changed, Opensky says that it isn’t sure. It never claims that something worked just because it clicked. |
 | **ACT-5** | If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, and then pauses. It never clicks in the middle of your drag. |
 | **ACT-6** | If it needs the clipboard to type something, it puts back what you had there. |
-| **ACT-7** | If the display changes while it’s working, it stops. |
+| **ACT-7** | If the display changes size, scale or rotation while it’s working, or one is unplugged, it stops. The Dock or the menu bar hiding doesn’t count. |
 | **ACT-8** | It can’t click in windows that run as administrator on Windows. It says so, and you do that step. |
 
 ### Screens
