@@ -1393,15 +1393,17 @@ async function actForModel(steps, localOnly) {
       lookedAgain = 0;
       throw e;
     }
-    const { step = 0, result = "" } = e.progress ?? {};
-    return [
-      result,
-      "The screen changed before step " +
+    const { step = 0, result = "", started = false } = e.progress ?? {};
+    // "Never repeat a failing action" is in the instructions. This one didn’t
+    // fail, so the model may do it again once the new screen still shows it.
+    const note = started
+      ? "The screen changed while step " +
         (step + 1) +
-        " finished, so Opensky stopped there and sent nothing more. Look at the new screen and continue from what it shows.",
-    ]
-      .filter(Boolean)
-      .join(" ");
+        " was typing, so only part of the text went in and nothing more was sent. Check the new screen before you continue."
+      : "The screen changed before step " +
+        (step + 1) +
+        ", so nothing from that step on was sent. That step didn’t fail. Check the new screen, and if the target is still there, do the remaining steps again.";
+    return [result, note].filter(Boolean).join(" ");
   }
 }
 // A workflow resolves names as the desktop changes. Keep ownership of the
@@ -1458,6 +1460,7 @@ async function executeSteps(steps, localOnly, resolveStep, progress) {
     let s = step;
     progress.step = index;
     progress.result = result;
+    progress.started = false;
     if (resolveStep) {
       await check();
       s = await resolveStep(step, check);
@@ -1685,6 +1688,7 @@ async function executeSteps(steps, localOnly, resolveStep, progress) {
         : s.text.match(/.{1,60}/gsu)) {
         await checkKeys();
         await driver.type(chunk, signal);
+        progress.started = true;
         await delay(12);
       }
     }

@@ -352,7 +352,7 @@ test("a changed target lets the model look again, then pauses the third time", a
   desk.focus = "editor";
   assert.match(
     await desk.actForModel([click, type]),
-    /screen changed before step 2/,
+    /screen changed before step 2[^]*didn’t fail/,
   );
   desk.focus = "editor";
   assert.match(await desk.actForModel([type]), /before step 1/);
@@ -371,6 +371,16 @@ test("a changed target lets the model look again, then pauses the third time", a
   desk.onReview = () => (desk.focus = "chat");
   desk.focus = "editor";
   assert.match(await desk.actForModel([type]), /before step 1/);
+});
+test("the model hears when only part of the text went in", async () => {
+  const desk = desktop("darwin");
+  desk.driver.type = (text) => (
+    desk.keys.push([desk.focus, text]),
+    (desk.focus = "chat")
+  );
+  const long = { action: "type", text: "a".repeat(100) };
+  assert.match(await desk.actForModel([long]), /only part of the text went in/);
+  assert.equal(desk.keys.length, 1);
 });
 test("a typed command never looks again, and taking over still pauses", async () => {
   const local = desktop("darwin");
