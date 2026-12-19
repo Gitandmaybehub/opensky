@@ -271,7 +271,9 @@ test("long speech and repeated pauses bound the amount of early local work", asy
     assert.deepEqual(actions, []);
     input(50);
     await tick();
-    assert.equal(signals.length, 9);
+    // The last pause gets one look at the final 6 s, then the whole clip.
+    assert.equal(signals.length, 10);
+    assert.equal(signals[8].aborted, true);
     assert.deepEqual(actions, [{ action: "scroll", dy: -600 }]);
   }
 });

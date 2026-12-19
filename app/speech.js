@@ -53,6 +53,11 @@ const onsetRun = 4; // A key click lasts one or two blocks, a vowel longer.
 const preroll = 20; // Keep 0.4 s before the first word.
 const unfinishedPause = 125;
 const earlyAttempts = 8;
+// Short dips between words use those up in about 15 s of talking. After
+// that a longer gap gets a look at the last few seconds only, which costs
+// the same however long someone has talked. It says whether more is coming.
+const tailAfter = 15; // 0.3 s into a pause.
+const tailBlocks = 300; // The last 6 s.
 const partialEvery = 15; // 0.3 s of new speech between live previews.
 const partialLimit = 1500; // Previews stop after 30 s of audio.
 const localLimit = 4500; // 90 s per utterance.
@@ -120,6 +125,10 @@ class Speech {
   discardTranscript() {
     this.pending?.controller.abort();
     this.pending = null;
+  }
+  discardTail() {
+    this.tail?.controller.abort();
+    this.tail = null;
   }
   discardPartial() {
     this.partialRequest?.controller.abort();
@@ -193,6 +202,19 @@ class Speech {
       });
     this.pending = pending;
   }
+  // Only the ending matters here. The whole clip is transcribed once, at the
+  // end of the request.
+  startTail() {
+    const controller = new AbortController();
+    const request = { controller };
+    this.tail = request;
+    const clip = wave(Buffer.concat(this.parts.slice(-tailBlocks)), this.rate);
+    Promise.resolve(this.recognize(clip, controller.signal))
+      .then((value) => {
+        if (this.tail === request) this.hint = heard(value);
+      })
+      .catch(() => {});
+  }
   async transcript(audio, signal, pending) {
     if (pending) {
       const text = await pending.result;
@@ -205,6 +227,7 @@ class Speech {
   reset() {
     this.discardTranscript();
     this.discardPartial();
+    this.discardTail();
     this.partialBlocks = 0;
     this.attempts = 0;
     this.parts = [];
@@ -309,6 +332,7 @@ class Speech {
     if (voiced) {
       // New words make an early transcript of the shorter clip stale.
       if (this.pending) this.discardTranscript();
+      if (this.tail) this.discardTail();
       this.hint = null;
       this.quiet = 0;
       this.voicedBlocks++;
@@ -326,6 +350,8 @@ class Speech {
       // Keep Listening and Stop visible throughout local dictation. Only
       // Whisper starts early. Actions wait for the end-of-speech boundary.
       this.startEarly();
+    } else if (this.quiet === tailAfter && !this.pending && !this.tail) {
+      this.startTail();
     }
     if (this.quiet >= this.pauseNeeded() || this.parts.length >= localLimit)
       this.finish();

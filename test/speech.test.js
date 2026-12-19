@@ -286,6 +286,70 @@ test("a 40 second utterance is submitted whole", async () => {
   assert(seconds(submitted[0]) > 40);
 });
 
+// Ten short dips use up the early looks at the whole clip.
+const longTalk = (push) => {
+  for (let i = 0; i < 10; i++) {
+    push(60, 500);
+    push(8, 30);
+  }
+  push(60, 500);
+};
+
+test("after a long request, a pause on “and” still waits 2.5 s", async () => {
+  const clips = [];
+  const { push, submitted } = listen(async (audio) => {
+    clips.push(Buffer.from(audio.split(",")[1], "base64").length - 44);
+    return "so this should just be a button and";
+  });
+  longTalk(push);
+  await settle();
+  clips.length = 0;
+  push(15, 30);
+  await settle();
+  // Only the last 6 s is looked at, however long the request is.
+  assert.deepEqual(clips, [300 * (rate / 25)]);
+  push(109, 30);
+  assert.equal(submitted.length, 0);
+  push(1, 30);
+  assert.equal(submitted.length, 1);
+  assert(seconds(submitted[0]) > 15);
+});
+
+test("after a long request, finished words still go after 1 s", async () => {
+  const { push, submitted } = listen(async () => "make it a mic button");
+  longTalk(push);
+  push(15, 30);
+  await settle();
+  push(34, 30);
+  assert.equal(submitted.length, 0);
+  push(1, 30);
+  assert.equal(submitted.length, 1);
+});
+
+test("a look at the ending is dropped when the voice comes back", async () => {
+  const waiting = [];
+  const { push, submitted } = listen(
+    (audio, signal) =>
+      new Promise((resolve) => waiting.push({ resolve, signal })),
+  );
+  longTalk(push);
+  waiting.length = 0;
+  push(15, 30);
+  assert.equal(waiting.length, 1);
+  // More words. The answer about the old ending arrives late.
+  push(20, 500);
+  assert.equal(waiting[0].signal.aborted, true);
+  waiting[0].resolve("and");
+  await settle();
+  push(15, 30);
+  waiting.at(-1).resolve("make it blue");
+  await settle();
+  push(34, 30);
+  assert.equal(submitted.length, 0);
+  push(1, 30);
+  assert.equal(submitted.length, 1);
+});
+
 test("the 90 second cap ends a clip that never pauses", () => {
   const { push, submitted } = listen();
   for (let i = 0; i < 100; i++) {
