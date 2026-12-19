@@ -15,9 +15,25 @@ function fixture(t) {
     AXSize: size(800, 600),
     AXChildren: [],
   };
-  const app = { pid, AXFrontmost: true, AXHidden: false, AXFocusedWindow: win };
+  const app = {
+    pid,
+    AXFrontmost: true,
+    AXHidden: false,
+    AXFocusedWindow: win,
+    AXMainWindow: win,
+    AXWindows: [win],
+  };
   const desktop = { AXFocusedApplication: app };
-  const state = { trusted: true, app, win, performed: [], reads: [], hits: [] };
+  const state = {
+    trusted: true,
+    app,
+    win,
+    desktop,
+    performed: [],
+    reads: [],
+    hits: [],
+    hitOn: [],
+  };
   function add(overrides = {}) {
     const el = {
       pid,
@@ -73,6 +89,8 @@ function fixture(t) {
     },
     AXIsProcessTrusted: () => state.trusted,
     AXUIElementCreateSystemWide: () => retain(desktop),
+    AXUIElementCreateApplication: (id) =>
+      retain(id === pid ? app : { pid: id, AXHidden: false }),
     AXUIElementSetMessagingTimeout: (el, seconds) =>
       +(el === desktop || seconds > 0.04),
     AXUIElementGetPid(el, out) {
@@ -93,12 +111,20 @@ function fixture(t) {
     AXUIElementCopyAttributeValues(el, key, start, limit, out) {
       return put(out, el[key]?.slice(start, start + limit));
     },
-    AXUIElementCopyElementAtPosition(_, x, y, out) {
+    AXUIElementCopyElementAtPosition(on, x, y, out) {
       state.hits.push([x, y]);
+      state.hitOn.push(on);
+      const all = (list) =>
+        list.flatMap((el) => [el, ...all(el.AXChildren || [])]);
       return put(
         out,
-        state.overlay ||
-          win.AXChildren.find((el) => {
+        (on === desktop && state.desktopOverlay) ||
+          state.overlay ||
+          // AppKit answers with the sheet, never a control in it.
+          state.sheetHit ||
+          all(win.AXChildren).find((el) => {
+            if (!el.AXPosition || !el.AXSize || el.AXRole === "AXSheet")
+              return false;
             const [left, top] = el.AXPosition.pair,
               [width, height] = el.AXSize.pair;
             return left + width / 2 === x && top + height / 2 === y;
@@ -118,7 +144,7 @@ function fixture(t) {
     adapter.dispose();
     assert.equal(refs.size, 0, "all copied and retained references released");
   });
-  return Object.assign(state, adapter, { button, add });
+  return Object.assign(state, adapter, { button, add, pid });
 }
 
 function target(ax) {
@@ -286,4 +312,150 @@ test("macOS limits traversal and never presses non-buttons", (t) => {
   assert.equal(ax.matches(request), true);
   assert.equal(ax.press(request), false);
   assert.deepEqual(ax.performed, []);
+});
+
+// A window that isn't in front: Opensky reads and presses it by pid.
+function behind(ax, extra = {}) {
+  const { window, controls, rect } = ax.snapshot({ pid: ax.pid, ...extra });
+  return { window, rect, control: controls[0], pid: ax.pid, ...extra };
+}
+
+test("macOS reads and presses a window that is behind other apps", (t) => {
+  const ax = fixture(t);
+  ax.app.AXFrontmost = false;
+  // Without a pid nothing changes: only the front app counts.
+  assert.equal(ax.snapshot(), null);
+  // Another app's window over the button hides it from the old hit test,
+  // never from the app's own.
+  ax.desktopOverlay = { pid: ax.pid + 5, AXRole: "AXButton" };
+  const request = behind(ax);
+  assert.deepEqual(request.rect, { x: -800, y: 0, width: 800, height: 600 });
+  assert.equal(request.control.name, "Save");
+  assert.ok(ax.hitOn.every((on) => on === ax.app));
+  assert.doesNotMatch(JSON.stringify(request), /private window/);
+  assert.equal(ax.matches(request), true);
+  assert.equal(ax.press(request), true);
+  assert.deepEqual(ax.performed, [[ax.button, "AXPress"]]);
+  // Still never pressed twice.
+  assert.equal(ax.press(request), false);
+  assert.equal(ax.performed.length, 1);
+});
+
+test("macOS picks the background window by its frame", (t) => {
+  const ax = fixture(t);
+  const other = {
+    pid: ax.pid,
+    AXRole: "AXWindow",
+    AXPosition: { kind: 1, pair: [100, 100] },
+    AXSize: { kind: 2, pair: [300, 200] },
+    AXChildren: [],
+  };
+  ax.app.AXFocusedWindow = other;
+  ax.app.AXMainWindow = other;
+  ax.app.AXWindows = [other, ax.win];
+  // Off by a rounding step still matches.
+  const frame = { x: -800.4, y: 0, width: 800, height: 600.6 };
+  const request = behind(ax, { frame });
+  assert.equal(request.control.name, "Save");
+  assert.equal(ax.matches(request), true);
+  assert.equal(ax.snapshot({ pid: ax.pid, frame: { ...frame, x: 0 } }), null);
+  // With no frame it takes the focused window.
+  assert.deepEqual(ax.snapshot({ pid: ax.pid }).rect, {
+    x: 100,
+    y: 100,
+    width: 300,
+    height: 200,
+  });
+  ax.app.AXFocusedWindow = undefined;
+  ax.app.AXMainWindow = ax.win;
+  assert.equal(ax.snapshot({ pid: ax.pid }).controls[0].name, "Save");
+});
+
+test("macOS keeps every safety rule for a background window", (t) => {
+  const ax = fixture(t);
+  const request = behind(ax);
+  for (const [obj, key, value] of [
+    [ax, "trusted", false],
+    [ax.app, "AXHidden", true],
+    [ax.win, "AXMinimized", true],
+    [ax.win, "AXRole", "AXSheet"],
+    [ax.button, "AXTitle", "Send"],
+    [ax.button, "AXEnabled", false],
+    [ax.button.AXPosition.pair, 0, -749],
+    [ax, "overlay", { ...ax.button }],
+  ]) {
+    const old = obj[key];
+    obj[key] = value;
+    assert.equal(ax.matches(request), false, key);
+    assert.equal(ax.press(request), false, key);
+    obj[key] = old;
+  }
+  // A window of the same app on top of the button still hides it.
+  ax.overlay = { pid: ax.pid, AXRole: "AXButton" };
+  assert.equal(ax.snapshot({ pid: ax.pid }).controls.length, 0);
+  ax.overlay = undefined;
+  // A snapshot of the front window is not a snapshot of the background one.
+  const front = target(ax);
+  assert.equal(ax.press({ ...front, pid: ax.pid }), false);
+  // Opensky never reads itself.
+  assert.equal(ax.snapshot({ pid: process.pid }), null);
+  assert.deepEqual(ax.performed, []);
+});
+
+test("macOS adds the window rectangle to the old snapshot too", (t) => {
+  const ax = fixture(t);
+  assert.deepEqual(ax.snapshot().rect, {
+    x: -800,
+    y: 0,
+    width: 800,
+    height: 600,
+  });
+  assert.ok(ax.hitOn.every((on) => on === ax.desktop));
+});
+
+test("macOS reads a save sheet in a background window by its frame", (t) => {
+  const ax = fixture(t);
+  // The window server lists the sheet as a window. In AX it is a child of
+  // the document window, and its buttons name the sheet as their window.
+  const sheet = {
+    pid: ax.pid,
+    AXRole: "AXSheet",
+    AXPosition: { kind: 1, pair: [-600, 100] },
+    AXSize: { kind: 2, pair: [390, 318] },
+    AXChildren: [],
+  };
+  const keep = {
+    pid: ax.pid,
+    AXRole: "AXButton",
+    AXTitle: "Delete",
+    AXWindow: sheet,
+    AXEnabled: true,
+    AXPosition: { kind: 1, pair: [-560, 350] },
+    AXSize: { kind: 2, pair: [70, 24] },
+    actions: ["AXPress"],
+  };
+  sheet.AXChildren.push(keep);
+  ax.win.AXChildren.push(sheet);
+  // Its buttons name a window AX can't resolve.
+  keep.AXWindow = { pid: 0 };
+  ax.sheetHit = sheet;
+  const frame = { x: -600, y: 100, width: 390, height: 318 };
+  const { window, rect, controls } = ax.snapshot({ pid: ax.pid, frame });
+  assert.deepEqual(rect, frame);
+  assert.deepEqual(
+    controls.map((c) => c.name),
+    ["Delete"],
+  );
+  const request = { window, control: controls[0], pid: ax.pid, frame };
+  assert.equal(ax.press(request), true);
+  assert.deepEqual(ax.performed, [[keep, "AXPress"]]);
+  // Something of another kind on top of the sheet still hides it.
+  ax.sheetHit = { pid: ax.pid, AXRole: "AXPopover" };
+  assert.equal(ax.snapshot({ pid: ax.pid, frame }).controls.length, 0);
+  ax.sheetHit = undefined;
+  // A frame that is neither the window nor a sheet in it finds nothing.
+  assert.equal(
+    ax.snapshot({ pid: ax.pid, frame: { ...frame, x: -599.5, width: 200 } }),
+    null,
+  );
 });

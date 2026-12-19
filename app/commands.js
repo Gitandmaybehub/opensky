@@ -20,6 +20,29 @@ const programs = {
 };
 const appNames = [...Object.keys(programs), ...folders];
 if (process.platform === "win32") appNames.push(...windowsApps);
+// More apps people ask for by name on a Mac. Still a fixed list.
+const macApps = {
+  messages: "Messages",
+  maps: "Maps",
+  photos: "Photos",
+  reminders: "Reminders",
+  preview: "Preview",
+  contacts: "Contacts",
+  weather: "Weather",
+  clock: "Clock",
+  facetime: "FaceTime",
+  podcasts: "Podcasts",
+  pages: "Pages",
+  keynote: "Keynote",
+  word: "Microsoft Word",
+  excel: "Microsoft Excel",
+  powerpoint: "Microsoft PowerPoint",
+  vscode: "Visual Studio Code",
+  discord: "Discord",
+  whatsapp: "WhatsApp",
+  zoom: "zoom.us",
+};
+if (process.platform === "darwin") appNames.push(...Object.keys(macApps));
 // Names models often use for the same programs.
 const aliases = {
   safari: "browser",
@@ -38,6 +61,9 @@ const aliases = {
   "system preferences": "settings",
   "photo booth": "camera",
   "apple music": "music",
+  "microsoft powerpoint": "powerpoint",
+  imessage: "messages",
+  "apple maps": "maps",
 };
 // "Chrome", "Google Chrome.app" and "Safari" mean listed programs.
 function appName(text) {
@@ -168,6 +194,7 @@ function local(input, language, platform = process.platform) {
       (kind !== "app" && folders.includes(name)) ||
       (kind !== "folder" &&
         (Object.hasOwn(programs, name) ||
+          (platform === "darwin" && Object.hasOwn(macApps, name)) ||
           (platform === "win32" && windowsApps.includes(name))))
     )
       return { action: "open", text: name };
@@ -239,6 +266,7 @@ const actions = [
   "copy_region",
   "record",
   "wait",
+  "switch",
 ];
 const { effects } = require("./controls/cost");
 const number = { type: "number", minimum: 0, maximum: 1000 };
@@ -267,7 +295,7 @@ const tool = {
             text: {
               type: "string",
               description:
-                "Literal typing, label, shortcut or app name: " +
+                "Literal typing, label, shortcut, the window to switch to, or app name: " +
                 appNames.join(", "),
             },
             dy: {
@@ -297,10 +325,11 @@ function validate(steps) {
     if (!s || !actions.includes(s.action)) throw Error("Unsupported action");
     const { action: a, x, y, w, h } = s;
     if (
-      ["open", "type", "press", "label"].includes(a) &&
+      ["open", "type", "press", "label", "switch"].includes(a) &&
       (typeof s.text !== "string" || !s.text || s.text.length > 5000)
     )
       throw Error("Invalid text");
+    if (a === "switch" && s.text.length > 120) throw Error("Invalid text");
     if (a === "open") {
       const name = appName(s.text);
       if (!appNames.includes(name)) throw Error("Unsupported app");
@@ -343,6 +372,7 @@ module.exports = {
   normalizeShortcut,
   LocalCommands,
   programs,
+  macApps,
   folders,
   validate,
   tool,

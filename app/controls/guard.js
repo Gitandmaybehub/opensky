@@ -107,6 +107,11 @@ class Guard {
   get signal() {
     return this.controller.signal;
   }
+  // Opensky moved to another window. What it knew about the last one is gone.
+  moved() {
+    this.observation = this.cached = this.retry = this.attempt = null;
+    this.unverified = this.unverifiedClick = false;
+  }
   // Remember what Opensky typed and in which window, so “Send” can show the
   // exact words. A window that can't be identified leaves them out. So does
   // typing twice, because the last words may be only part of the message.
@@ -209,7 +214,10 @@ class Guard {
     const area = await this.area();
     return area ? { ...step, area } : step;
   }
-  async before(step, check, { requireReview = false } = {}) {
+  // `fresh` is how many milliseconds old the last look may be and still count
+  // as the screen right now. Steps sent to one window in the background use it,
+  // so each click in a row doesn't photograph the window twice.
+  async before(step, check, { requireReview = false, fresh = 0 } = {}) {
     const { signal, observation } = this;
     this.cached = null;
     signal.throwIfAborted();
@@ -238,7 +246,8 @@ class Guard {
     // reduced model prompts. Always review its sensitive steps.
     const app = review ? this.front() : null;
     const kind = review ? cost(step, { item, app }) : null;
-    if (review && (requireReview || this.asks(step, item, kind))) {
+    const asked = review && (requireReview || this.asks(step, item, kind));
+    if (asked) {
       const typed = this.typed;
       const words = await this.written(app, item);
       signal.throwIfAborted();
@@ -266,7 +275,12 @@ class Guard {
     // A target must still look as it did in the proposal after confirmation.
     // This also protects unlabelled controls and apps with no accessibility API.
     {
-      const now = await this.read();
+      // An answer from the person takes a while, so look again after one.
+      const recent =
+        !asked &&
+        observation?.frame === frame &&
+        performance.now() - observation.at < fresh;
+      const now = recent ? frame : await this.read();
       signal.throwIfAborted();
       const part = await this.within(step);
       signal.throwIfAborted();
@@ -317,7 +331,14 @@ class Guard {
   // `arrived` means the pointer was on the target when the click went out. Then
   // an unchanged picture doesn't stop what follows, such as typing into the box
   // that was clicked. The same click still can't be sent again.
-  async after(step, more, { arrived = false, settle = false } = {}) {
+  // `whole` says the picture shows one window and nothing else. Then a change
+  // anywhere in it counts: a calculator key looks the same after a press, and
+  // the number it made shows at the top.
+  async after(
+    step,
+    more,
+    { arrived = false, settle = false, whole = false } = {},
+  ) {
     if (!mutates(step)) return "";
     // Any other input can send the words or open another conversation.
     if (!["type", "scroll"].includes(step.action)) this.typed = null;
@@ -336,7 +357,12 @@ class Guard {
       Number.isFinite(step.y);
     const unchanged = (frame) =>
       frame === observation.frame ||
-      (local && this.patchMatches(observation.frame, frame, step));
+      (local &&
+        this.patchMatches(
+          observation.frame,
+          frame,
+          whole ? { action: "wait", exact: true } : step,
+        ));
     let frame = await next();
     let same = unchanged(frame);
     if (same) {
@@ -363,7 +389,7 @@ class Guard {
     this.cached = { frame, at: performance.now() };
     // Another complete call can arrive in this same model response.
     // Keep its baseline, but never reuse the previous control identities.
-    this.observation = { frame, map: null };
+    this.observation = { frame, map: null, at: performance.now() };
     if (sent) return uncertainClick;
     return this.unverified
       ? (local ? uncertainClick : uncertain) +

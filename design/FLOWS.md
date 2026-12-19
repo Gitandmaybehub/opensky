@@ -40,7 +40,7 @@ Nothing is asked for, installed or sent on this screen.
 | --- | --- | --- |
 | They press **Don’t Allow** | macOS won’t ask twice. Opensky says so and opens the exact page | `off-mic`, `off-mic-settings` |
 | They turn it on there | Opensky notices within a second and continues by itself | `voice-try` |
-| They choose **Continue without voice** or **Type instead** | Setup carries on, and every later step says “type” instead of “say” | `ai` |
+| They choose **Continue without voice** | Setup carries on without the microphone. Voice can be turned on later in Settings | `ai` |
 | They’re on Linux | Opensky says voice needs a guide for now, and offers typing | `linux-voice` |
 | Nothing is heard for 8 seconds | The sentence under the heading suggests checking the right microphone is selected. **Skip** stays | `voice-try` |
 
@@ -140,8 +140,7 @@ Each task can be skipped. If there are no screenshots on the desktop, task 3 mak
 stateDiagram-v2
   [*] --> Idle
   [*] --> Listening: opened with the shortcut, tray or Dock
-  Idle --> Listening: microphone
-  Idle --> Working: type and press Return
+  Idle --> Listening: the round button
   Listening --> Working: you stop talking
   Listening --> Idle: nothing heard
   Working --> Asking: the next action could cost something
@@ -149,27 +148,40 @@ stateDiagram-v2
   Asking --> Idle: no, or 24 seconds
   Working --> Paused: you start typing
   Paused --> Working: Carry on
-  Working --> Reply
+  Working --> Reply: the words type out on the screen
   Working --> Done
-  Reply --> Listening: follow-up
+  Reply --> Listening: keep listening is on
+  Reply --> Idle: keep listening is off
   Done --> Idle: 2 seconds
 ```
 
-Stop works from every state and goes straight to Idle.
+Stop works from every state and goes straight to Idle. It’s always the round button at the right end of the pill, in the same place.
 
 ### The bar
 
+The pill is always 240 by 42. It never grows, moves or changes when the pointer is over it. There’s no text box. A right-click on it opens Settings, and so does the menu.
+
 | State | Starts when | Ends when | Screen |
 | --- | --- | --- | --- |
-| Idle | It opens and listening is off, or Stop was pressed | The shortcut or Escape hides it | `bar` |
-| Typing | Someone points at it or types | They press Return or Escape | `bar-typing` |
-| Listening | The bar opens, or the microphone is pressed. Never in the tray or at login | They stop talking for a moment, or start typing | `bar-listening` |
-| Didn’t catch that | Nothing useful was heard | They press the microphone or type | `bar-missed` |
+| Idle | It opens and listening is off, or Stop was pressed. Says “Voice is off” when it is | The shortcut or Escape hides it | `bar` |
+| Listening | The bar opens, or the microphone is pressed. Never in the tray or at login | They stop talking for a moment | `bar-listening` |
 | Working | There’s something to do | It finishes, asks or is stopped | `bar-working`, `bar-pointer` |
-| Paused | The person types, or opens the bar. Moving the mouse doesn’t pause, except on Linux | **Carry on** or Stop | `bar-paused` |
+| Paused | The person types, or opens the bar. Moving the mouse doesn’t pause, except on Linux. A notice offers **Stop** and **Carry on** | **Carry on** or Stop | `bar-paused` |
 | Recording | They asked to record | Time’s up or Stop | `bar-recording` |
 | Done | It worked and there’s nothing to say | After 2 seconds | `bar-done` |
-| Reply | There’s an answer | They ask again or hide it | `bar-reply`, `bar-long` |
+
+### Words on the screen
+
+Replies, your own words and short notes appear in a dark box under the pill, or at the bottom of the screen. Settings → On screen chooses the size, where, how long replies stay and whether your own words show.
+
+| What | Starts when | Ends when | Screen |
+| --- | --- | --- | --- |
+| Your words | You start talking | The reply starts, or you stop | `words-you` |
+| Reply typing out | The AI answers | All of it is there | `words-typing` |
+| Reply | It’s complete | A few seconds plus a little per letter, or a click. The pointer over it pauses the timer | `words-reply`, `words-long`, `words-bottom` |
+| A short note | Something like Stop needs a word | After 4 seconds | `words-note` |
+
+A click on a reply removes it. A link in it opens in the browser. The box never takes the keyboard.
 
 ### Asking first
 
@@ -221,6 +233,7 @@ The menu shows only what works now. While Opensky is busy, **Stop** is first: `m
 flowchart LR
   settings --> settings-ai --> settings-switch
   settings --> settings-voice --> settings-language
+  settings --> settings-onscreen
   settings --> settings-ask
   settings --> settings-access
   settings --> settings-shortcut --> settings-shortcut-record
@@ -237,11 +250,12 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists | `settings-ai`, `settings-ai-google` |
 | Switch AI | The same four ways as setup. The old one stays until the new one works | `settings-switch` |
 | Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google` |
+| On screen | Text size, your own words, how long replies stay, where they go, whether the button stays, and Reset | `settings-onscreen` |
 | Language | Automatic, recent ones, search | `settings-language` |
 | Ask before | Only when it matters, every click and keystroke, never | `settings-ask`, `settings-ask-never` |
 | Access | Each permission, and one test for all of them | `settings-access` |
 | Shortcut | The keys. Press new ones to change them | `settings-shortcut`, `settings-shortcut-record`, `settings-shortcut-taken` |
-| More | Phrases, instructions, slower mouse, updates, setup. On Linux, also mouse sensitivity | `settings-more` |
+| More | Phrases, instructions, slower mouse, working in the background, requests from other apps, updates, setup. On Linux, also mouse sensitivity | `settings-more` |
 | What you can say | Commands that skip the AI | `settings-commands` |
 | Instructions | Text sent with every request | `settings-instructions` |
 | Updates | Version and last check | `settings-updates` |

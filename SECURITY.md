@@ -11,8 +11,9 @@ Review the latest diff, including tests, generated files, workflow changes and i
 | If a change touches… | Check before merging |
 | --- | --- |
 | Clicks, typing or replay | Stop during a wait, change focus and replace the target. No later input should reach the desktop. See [input tests](test/input-guard.test.js) and [workflow tests](test/workflows.test.js). |
-| Renderer or approval | Keep sandboxing and context isolation. The command bar cannot approve its own actions, and a broken preview must cancel. See [preload tests](test/preload.test.js) and [Electron smoke checks](scripts/smoke-controls.js). |
+| Renderer or approval | Keep sandboxing and context isolation. The bar and the words window cannot approve actions, and a broken preview must cancel. See [preload tests](test/preload.test.js) and [Electron smoke checks](scripts/smoke-controls.js). |
 | Providers or capture | Document what leaves the computer and when sharing ends. Check credential isolation, redirects, cancellation and cleanup using synthetic data. See [provider tests](test/provider-environment.test.js) and [gateway tests](test/custom-gateway.test.js). |
+| Background windows | Check that the driver only runs from the app bundle, keeps its socket in the app’s own folder, and sends nothing. A refused click must never be retried in the foreground. See [CUA Driver tests](test/cua.test.js) and [background tests](test/background.test.js). |
 | Dependencies, CI or releases | Explain new code and permissions. Inspect install hooks, scripts and lockfile changes. Preserve [update verification](test/updates.test.js) and [packaged file checks](test/verify-sources.test.js). |
 
 Before approving a fork’s workflow, inspect what will run. Use read-only permissions and disposable runners for untrusted code. Keep signing and publishing separate. Pin actions to full commit SHAs. Never run PR code in a privileged workflow or give it secrets. See [GitHub’s secure use guide](https://docs.github.com/en/actions/reference/security/secure-use).
@@ -21,7 +22,7 @@ Before approving a fork’s workflow, inspect what will run. Use read-only permi
 
 Opensky can click and type in apps with your desktop permissions. A model can misread a request, pick the wrong window or follow malicious instructions on a page. Opensky uses local approval checks for model actions. The app can’t determine every consequence of a shortcut or click. Keep private windows closed, watch each action and use a separate desktop with sample data when testing.
 
-**Press Stop in the bar or tray to end the session.** You can use the tray even when the bar is hidden. Stop cancels pending work. It can’t undo a click or keystroke that already reached an app. On Omarchy, set up the [stop shortcut](docs/linux.md) before testing.
+**Press Stop in the bar or the menu bar or tray menu to end the session.** The menu works even when the bar is hidden. Press Stop or <kbd>Esc</kbd> once to end the work, and again to stop listening. Stop cancels pending work. It can’t undo a click or keystroke that already reached an app. On Omarchy, set up the [stop shortcut](docs/linux.md) before testing.
 
 ## What leaves your computer?
 
@@ -61,17 +62,38 @@ Use [trusted local servers](docs/local.md). Disable Ollama cloud features and St
 
 ### While Gemini Live is listening
 
-**Sharing continues through silence.** A private notification or someone talking nearby can become part of the session. Opensky samples your primary screen at up to one frame per second and sends extra images with typed commands and the results of actions. In text-only mode, it sends images on demand.
+**Sharing continues through silence.** A private notification or someone talking nearby can become part of the session. Opensky samples your primary screen at up to one frame per second and sends extra images with requests from other apps and the results of actions. In text-only mode, it sends images on demand.
 
 ### Active window controls
 
 [Saved workflows](docs/commands.md#save-and-replay-a-workflow) store names and command templates in plain text in the app data directory. Only save templates you trust. Enter private values at replay time, and stop any live audio or video sharing first. Opensky keeps recognized workflow requests from the bar and local Whisper out of model conversations. Sensitive steps still require approval even if you have reduced prompts for model actions.
 
-Opensky can read names, roles, locations and local identifiers for supported controls in the foreground window. These checks use macOS Accessibility, Windows UI Automation or Linux AT-SPI on X11. They exclude editable values and password fields. They run during requests, never as a continuous background scan. Opensky drops the map when you stop or finish a task. Screenshots still cover the primary display.
+Opensky can read names, roles, locations and local identifiers for supported controls in the foreground window, or, on a Mac, in the window it works in. These checks use macOS Accessibility, Windows UI Automation or Linux AT-SPI on X11. They exclude editable values and password fields. They run during requests, never as a continuous background scan. Opensky drops the map when you stop or finish a task. Screenshots still cover the primary display.
 
 For [numbered navigation](docs/commands.md#choose-a-control-by-number), Opensky holds the selected window's control references locally between commands for up to 20 seconds. The overlay receives only badge positions. A numbered click requires local review, including a screen preview, and consumes the list. Stop clears the list. Number commands recognized from typed input or local Whisper do not send the selection or preview to a model.
 
 **Settings → More → Share button names** is off by default. Turning it on adds up to 48 control names, roles and center points to supported model requests. Screen readers may see labels you can’t see in the app, including private text. Filtering can miss sensitive names. Treat the active connection and any upstream model provider as recipients. Changing the connection resets this option. The switch does not control text already visible in screenshots, audio, or previous requests.
+
+### Working in a background window
+
+On a Mac, Opensky usually works inside one app window without your mouse or keyboard. It does this through [CUA Driver](https://github.com/trycua/cua) 0.76.7 by Cua AI, which is MIT licensed. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) has its license.
+
+- **Where it comes from.** The build downloads one pinned release and checks it against a SHA-256 digest in [scripts/cua.js](scripts/cua.js) before anything is written. The license file is checked the same way.
+- **How it runs.** It ships inside the app and is signed with it. Opensky starts it only from the app bundle, or from `vendor/` when you run from source, as two child processes: one does the work and one passes Opensky’s requests to it. It never starts through `open` or a shell. It uses the Accessibility and Screen Recording access you gave Opensky, and can’t get more.
+- **Where it listens.** Only on a local socket in a `cua` folder inside Opensky’s own data folder, which only your user can open. If that path is too long for a socket, the folder goes in your user’s private temporary folder instead. The driver ends when Opensky quits or crashes, and Opensky removes the socket.
+- **What it sends.** Opensky starts it with its usage data and its update check turned off. Its setting that keeps the display awake is turned off too, so your display sleeps when your own settings say so.
+- **What it reads.** A picture of the window Opensky works in, written to Opensky’s data folder and deleted right after use, and the list of open windows. That picture is all the AI sees of your screen. Opensky doesn’t ask the driver for the window’s full control tree.
+- **What it does.** It clicks, types and presses keys in that one window. When an app refuses a key or typing in the background, Opensky may send it once more in the foreground. That brings the window forward for a moment and then puts your app back. Clicks and scrolls are never retried that way. Opensky moves to the whole screen instead.
+
+The AI gets the names of the other open apps, so it can `switch` to one. Window titles can hold private text, such as an email subject, so they go to the AI only while **Settings → More → Share button names** is on. Titles and typed text never go to a log. Asking first, Stop and the checks before each step work the same way in a window. Turn it all off under **Settings → More → Work in the background**.
+
+Opensky’s own button and words are kept out of screen pictures while it works, on a Mac, so the AI can’t read or click them. At other times they show up in your screenshots and recordings.
+
+### Requests from other apps
+
+`opensky --ask "…"` lets another program on your computer send a request in words. Any program that runs as your user could do this, so it’s off until you turn on **Settings → More → Let other apps send requests**, and it does nothing before setup is finished. A request from another app gets the same checks and the same questions as a spoken one. Only you can approve. It can’t read keys, settings or replies. Turn it on only if you trust the programs that run on your computer.
+
+On niri and Sway, the experimental mode accepts `--ask` for its four commands without that setting.
 
 ### When Opensky asks first
 
@@ -91,11 +113,11 @@ A question shows the action, the app, and the exact text with hidden characters 
 
 While voice is on, you can say **Allow** or the other button. Speech is recognized on this computer, even with a live model, and nothing said during a question reaches the AI. Only the whole word counts, and only if you say it after the question appears. **A video or another person could say it too**, so paying, deleting, running a command and clicking something Opensky can’t read need a click or <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Return</kbd> (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd>).
 
-Numbered selections and sensitive workflow steps ask at every level. Checks for target changes, your own input, repeated actions and cancellation also run at every level. Switching to another connection changes **Never** back to **Only when it matters**. Model replies and tool results can’t change this setting. Built-in commands that you say or type yourself run without a question.
+Numbered selections and sensitive workflow steps ask at every level. Checks for target changes, your own input, repeated actions and cancellation also run at every level. Switching to another connection changes **Never** back to **Only when it matters**. Model replies and tool results can’t change this setting. Built-in commands that you say yourself, or send with `--ask`, run without a question.
 
 On Mac, Windows and X11, Opensky checks which window has keyboard focus before a typing or shortcut step and again before sending input. A missing or different window stops the step, even if the screen looks the same. The window identifier stays on your computer. A previous click can select a window for the next step. Focus can still change after a check, so stay at the keyboard. On a Mac, the window in front must also look the same, while the rest of the screen may change. Its position is read on this computer and never sent. When a check stops a step that an AI asked for, nothing more is sent, and the AI gets a new screenshot to decide again. Three stops in a row pause the request.
 
-On Mac and Windows, moving your mouse doesn’t pause Opensky. Typing, opening the bar, **Stop** and <kbd>Esc</kbd> do. Just before each click, Opensky checks that the target looks the same, then sends the click to that exact place. [How it shares the mouse](docs/commands.md#your-mouse-and-opensky)
+On Mac and Windows, moving your mouse doesn’t pause Opensky. **Stop** and <kbd>Esc</kbd> end the work. Typing doesn’t pause it while the AI thinks. On the whole screen, right before a click or key, Opensky waits up to 8 seconds for a gap in your typing, and pauses if none comes. In a background window, your typing goes to your own app and nothing pauses. Just before each click, Opensky checks that the target looks the same, then sends the click to that exact place. [How it shares the mouse](docs/commands.md#your-mouse-and-opensky)
 
 For a request such as “point to the pause button”, Opensky can check for an exact English text match in a frame it has already shared. The text reader runs locally with bundled files. A match can reposition a visual label. It cannot trigger a click. Treat the marker as a suggestion, especially on a changing screen.
 
@@ -103,11 +125,11 @@ Opening Settings or pressing **Stop** ends sharing. The Google connection keeps 
 
 ### When Opensky starts
 
-On Mac and Windows, opening the bar turns on the microphone when speech is turned into text on your computer and you’ve already allowed the microphone. Hiding the bar turns it off. Your computer shows its own microphone sign while it’s on. Turn this off under **Settings → Voice → Start listening when Opensky opens**. If you set up an earlier version and it was off there, it stays off.
+On Mac and Windows, opening Opensky turns on the microphone when speech is turned into text on your computer and you’ve already allowed the microphone. The shortcut, the microphone button and, on a Mac, the waveform in the menu bar turn it on and off. With **Settings → Voice → Keep listening after each request** on, it stays on between requests until you press Stop or <kbd>Esc</kbd> a second time. Your computer shows its own microphone sign while it’s on. Turn this off under **Settings → Voice → Start listening when Opensky opens**. If you set up an earlier version and it was off there, it stays off.
 
 **A live conversation doesn’t start by itself,** because it sends your voice and your primary screen to that company. Neither does ChatGPT when it hears you directly. You can turn it on in the same place. Switching to another AI turns it off again.
 
-**Settings → Open at login** is also optional. It registers an XDG autostart entry on Linux, a login item on macOS or a Run entry on Windows, depending on your system. Opensky then starts in the tray without showing the bar. A login start never turns on the microphone or screen sharing, even when **Start listening when Opensky opens** is on; voice only starts after you open the bar. Opensky records no separate copy of this setting, so **Quit Opensky** leaves the OS entry in place until you turn the option off.
+**Settings → Open at login** is also optional. It registers an XDG autostart entry on Linux, a login item on macOS or a Run entry on Windows, depending on your system. Opensky then starts quietly, showing only its button, or nothing if **Keep the button on screen** is off. A login start never turns on the microphone or screen sharing, even when **Start listening when Opensky opens** is on. Voice only starts after you press the shortcut, the microphone or the menu bar icon. Opensky records no separate copy of this setting, so **Quit Opensky** leaves the OS entry in place until you turn the option off.
 
 ## What setup downloads
 
@@ -147,7 +169,8 @@ The updater checks the file against the SHA-512 digest in the release metadata. 
 - Opensky ships without provider keys. It encrypts saved keys with Electron’s `safeStorage`. On Linux, it won’t save a key if the only available backend is `basic_text`. You can also use [environment variables](README.md#choose-a-connection).
 - On startup, Opensky keeps its provider credentials in the main process and removes variables ending in `_API_KEY` from the environment it passes to other apps. This leaves your shell unchanged. If an app needs its own key, launch it separately.
 - Both OpenRouter connections use the same key. Removing it affects both. TrustedRouter, Vercel AI Gateway, DeepSeek, Google and OpenAI each have their own key.
-- Opensky also stores how far you got in setup, your shortcut, where its icon appears and whether voice is on.
+- Opensky also stores how far you got in setup, your shortcut, where its icon appears, whether voice is on, how words look on the screen, and whether background windows and requests from other apps are on.
+- On a Mac, a `cua` folder in Opensky’s data folder holds CUA Driver’s socket, its process ID and its own settings. Window pictures pass through it and are deleted after use.
 - Opensky stores custom instructions and connection preferences in plain text in Electron’s user data directory. Keep secrets out of custom instructions.
 
 ## Linux permissions

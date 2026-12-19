@@ -201,7 +201,10 @@ test("speech uses the packaged server, restarts it and explains a failure", asyn
   usePackagedWhisper({ start: () => Promise.reject(Error("spawn EACCES")) });
   await assert.rejects(ready("whisper"), (error) => {
     assert(error instanceof WhisperUnavailable);
-    assert.match(error.message, /Voice couldn’t start.*You can still type/);
+    assert.match(
+      error.message,
+      /Voice couldn’t start\. Try again, or reopen Opensky\.$/,
+    );
     assert.doesNotMatch(error.message, /127\.0\.0\.1|whisper-server|EACCES/);
     return true;
   });
@@ -228,8 +231,8 @@ test("an incomplete installation falls back to a separate server", () => {
 test("voice problems never ask people to start a server", () => {
   const { translate } = require("../app/i18n");
   for (const text of [
-    "Voice couldn’t start. Try again, or reopen Opensky. You can still type.",
-    "Voice couldn’t start. You can skip this and type, then try again later.",
+    "Voice couldn’t start. Try again, or reopen Opensky.",
+    "Voice couldn’t start. You can skip this and try again later.",
     "Voice stopped unexpectedly. Try again.",
   ]) {
     assert.doesNotMatch(text, /whisper|server/i);

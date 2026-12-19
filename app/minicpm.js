@@ -153,7 +153,7 @@ class MiniCPM {
   }
   async ask() {
     this.done(
-      "Ask MiniCPM by voice. You can still type built-in commands like “scroll down”.",
+      "Ask MiniCPM by voice. Built-in commands like “scroll down” work too.",
     );
   }
   interrupt() {

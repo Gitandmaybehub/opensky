@@ -1,8 +1,31 @@
 const { conversation } = require("./conversation");
 const { Speech, noTranscript } = require("./speech");
 const { readMessage, IncompleteResponseError } = require("./chat-stream");
-const { instructions } = require("./realtime");
-const { tool, validate, LocalCommands } = require("./commands");
+const { instructions, room, overheard } = require("./realtime");
+const {
+  tool,
+  validate,
+  maxSteps,
+  LocalCommands,
+  local: quickCommand,
+} = require("./commands");
+
+// Said while something runs, this ends it.
+const stopWords =
+  /^(?:stop|stop it|stop that|cancel|cancel that|never ?mind|forget it)[.!]?$/i;
+
+// People pause in the middle of a request, and add to one that is already
+// running. Those words belong with the earlier ones. A quick command such as
+// “scroll down” stands alone.
+function joined(earlier, text, untouched) {
+  return untouched
+    ? earlier + " " + text
+    : "The user spoke again while you were working. Earlier request: “" +
+        earlier +
+        "”. New words: “" +
+        text +
+        "”. If the new words change or cancel the earlier request, follow the new words. Otherwise finish both. Part of it may already be done, so look at the screen first.";
+}
 
 // This check only adds a hint to the displayed answer. Some gateways leave
 // a closing tool tag and an extra brace after the JSON. Never dispatch it.
@@ -90,6 +113,7 @@ class ChatCompletions {
     // words. A cough, music or another agent's voice leaves the work alone.
     const local = !!(audio && this.speech.recognize);
     const running = local ? this.working : null;
+    let wording;
     if (running) this.hearing = turn;
     else {
       this.turn?.abort();
@@ -103,10 +127,20 @@ class ChatCompletions {
             .transcript(audio, turn.signal, pending)
             .catch(() => "");
           if (turn.signal.aborted || this.closed || !text) return;
+          const earlier = this.said;
+          const stopping = stopWords.test(text.trim());
+          if (earlier && !stopping && !quickCommand(text, this.language)) {
+            wording = joined(earlier, text, this.untouched?.() !== false);
+            text = earlier + " " + text;
+          }
           this.hearing = null;
           this.turn?.abort();
           this.cancel();
           this.turn = turn;
+          if (stopping) {
+            this.said = "";
+            return this.done("Stopped.");
+          }
           this.arm();
         } else {
           this.arm();
@@ -116,6 +150,7 @@ class ChatCompletions {
           if (!text) return noTranscript(this);
         }
         this.working = turn;
+        this.said = text;
         this.partial?.(text);
         const workflow = this.workflow?.(text);
         if (workflow) {
@@ -144,10 +179,19 @@ class ChatCompletions {
         if (turn.signal.aborted) return;
         audio = null;
       }
+      if (typeof text === "string") this.said = text;
       const dialogue =
         !audio && conversation(text, this.history, this.preferences);
       const messages = dialogue || [
-        { role: "system", content: instructions + "\n" + this.preferences },
+        {
+          role: "system",
+          content:
+            instructions +
+            // A request another app sent came from the person. Sound may not.
+            (local ? "\n" + room : "") +
+            "\n" +
+            this.preferences,
+        },
         ...this.history,
       ];
       const prompt = audio
@@ -155,8 +199,9 @@ class ChatCompletions {
             type: "input_audio",
             input_audio: { format: "wav", data: audio.split(",")[1] },
           }
-        : { type: "text", text };
+        : { type: "text", text: wording ?? text };
       const seen = new Set();
+      let replanned = false;
       for (let i = 0; i < 20; i++) {
         this.arm();
         if (!dialogue) {
@@ -214,6 +259,8 @@ class ChatCompletions {
         if (!message.tool_calls?.length) {
           if (typeof message.content !== "string" || !message.content.trim())
             throw Error("No answer from this model.");
+          // Words that weren't said to Opensky aren't part of the talk.
+          if (overheard(message.content)) return this.done(message.content);
           this.history = [
             ...this.history,
             { role: "user", content: text || "Previous spoken request" },
@@ -245,7 +292,16 @@ class ChatCompletions {
         } catch {
           throw Error("Invalid tool arguments from " + label + ".");
         }
-        const result = await this.act(validate(parsed?.steps));
+        // A model can send one action too many, such as a closing wait. Let
+        // it plan again once, before any input is sent. Never run part of it.
+        const long =
+          !replanned &&
+          Array.isArray(parsed?.steps) &&
+          parsed.steps.length > maxSteps;
+        if (long) replanned = true;
+        const result = long
+          ? `No actions ran. Send at most ${maxSteps} actions including waits, then inspect the screen before continuing.`
+          : await this.act(validate(parsed?.steps));
         if (turn.signal.aborted) return;
         messages.at(-1).content.splice(1);
         messages.push(message, {

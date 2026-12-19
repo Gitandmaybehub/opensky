@@ -68,8 +68,12 @@ function patchMatches(old, current, step) {
     second = b.toBitmap();
   if (!first.length || first.length !== second.length) return false;
   // Ignore small JPEG fluctuations and a blinking caret, not a new button.
+  // `exact` is for two pictures of one window, where a small number that
+  // went from 1 to 2 is the whole change and nothing else moves.
   let different = 0;
-  const limit = Math.min(320, Math.ceil((first.length / 4) * 0.003));
+  const limit = step.exact
+    ? 3
+    : Math.min(320, Math.ceil((first.length / 4) * 0.003));
   for (let i = 0; i < first.length; i += 4) {
     if (
       Math.abs(first[i] - second[i]) +

@@ -4,13 +4,19 @@ const { join } = require("node:path");
 const { files, model, modelDigest } = require("../app/whisper");
 const { program } = require("../app/on-device");
 
+// What ships beside the app, folder by folder. Only a Mac gets CUA Driver,
+// which lets Opensky work in a window that isn't in front.
+function programFolders(platform) {
+  return {
+    whisper: files(platform),
+    llama: [program(platform), "LICENSE"],
+    ...(platform === "darwin" ? { cua: ["cua-driver", "LICENSE"] } : {}),
+  };
+}
 // The programs beside the app are signed with it. Compare each whole folder, so
 // nothing left over from an earlier build can ship.
 function verifyPrograms(root, platform, digest = modelDigest) {
-  const folders = {
-    whisper: files(platform),
-    llama: [program(platform), "LICENSE"],
-  };
+  const folders = programFolders(platform);
   for (const [name, expected] of Object.entries(folders)) {
     const dir = join(root, name);
     const found = existsSync(dir) ? readdirSync(dir) : [];
@@ -26,4 +32,4 @@ function verifyPrograms(root, platform, digest = modelDigest) {
   if (createHash("sha256").update(data).digest("hex") !== digest)
     throw Error("The packaged speech model does not match its checksum.");
 }
-module.exports = { verifyPrograms };
+module.exports = { verifyPrograms, programFolders };

@@ -5,19 +5,24 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { translate } = require("../app/i18n");
 
-// The real bar script with just enough of a page around it.
+// The real pill script, and Settings when asked, with just enough of a page
+// around them.
 function loadBar(options = {}) {
   const elements = new Map();
   const sent = [];
+  const sizes = [];
   const processors = [];
+  const sources = [];
+  const deviceListeners = {};
+  const windowListeners = {};
   let emit;
   function element(id, children = []) {
     const classes = new Set();
     const attributes = {};
+    const listeners = {};
     return {
       id,
       value: "",
-      placeholder: "",
       textContent: "",
       children,
       dataset: {},
@@ -25,10 +30,20 @@ function loadBar(options = {}) {
       offsetHeight: 42,
       offsetWidth: 80,
       scrollTop: 0,
-      hidden: ["sheet", "settings"].includes(id),
+      disabled: false,
+      hidden: ["sheet", "settings", "wave", "rec", "mark"].includes(id),
       classList: {
         toggle: (name, on) => classes[on ? "add" : "delete"](name),
+        remove: (name) => classes.delete(name),
         contains: (name) => classes.has(name),
+      },
+      get className() {
+        return [...classes].join(" ");
+      },
+      set className(value) {
+        classes.clear();
+        for (const name of String(value).split(" ").filter(Boolean))
+          classes.add(name);
       },
       get firstChild() {
         return this.children[0];
@@ -40,12 +55,22 @@ function loadBar(options = {}) {
         this.children = nodes;
       },
       setAttribute: (name, value) => (attributes[name] = value),
+      getAttribute: (name) => attributes[name],
+      addEventListener: (name, fn) => (listeners[name] = fn),
+      listeners,
+      contains(node) {
+        return node === this || this.children.some((c) => c?.contains?.(node));
+      },
       matches: () => false,
       querySelector() {
         return this.children.find((c) => c?.id?.startsWith?.(".prog"))
           ?.children[0];
       },
-      getContext: () => ({ measureText: (t) => ({ width: t.length * 7 }) }),
+      querySelectorAll: () => [],
+      getContext: () => ({}),
+      getBoundingClientRect() {
+        return { height: this.offsetHeight };
+      },
       focus() {},
     };
   }
@@ -66,10 +91,14 @@ function loadBar(options = {}) {
   const sandbox = {
     document: {
       getElementById: get,
+      hasFocus: () => options.focused?.() ?? false,
       querySelector: () => null,
       createElement: (tag) => element(tag),
     },
+    window: { addEventListener: (name, fn) => (windowListeners[name] = fn) },
     screen: { availHeight: 900 },
+    scrollY: 0,
+    scrollTo() {},
     getComputedStyle: () => ({ font: "14px sans-serif" }),
     setTimeout,
     clearTimeout,
@@ -82,14 +111,24 @@ function loadBar(options = {}) {
     navigator: {
       mediaDevices: {
         getUserMedia: options.getUserMedia || (async () => stream),
+        enumerateDevices: async () => [
+          { kind: "audiooutput", deviceId: "default", label: "Speakers" },
+          {
+            kind: "audioinput",
+            deviceId: "default",
+            label: options.microphone?.() ?? "Default - Desk microphone",
+          },
+        ],
+        addEventListener: (name, fn) => (deviceListeners[name] = fn),
         getDisplayMedia: async () => stream,
       },
     },
     AudioContext: class {
       audioWorklet = { addModule: async () => {} };
       destination = {};
-      createMediaStreamSource() {
-        return { connect: () => ({ connect: () => ({}) }) };
+      createMediaStreamSource(from) {
+        sources.push(from);
+        return { connect: () => ({ connect: () => ({}) }), disconnect() {} };
       }
       async resume() {}
       async close() {}
@@ -110,23 +149,73 @@ function loadBar(options = {}) {
     h,
     btn: (kind, label, onclick) => h("button." + kind, { onclick }, label),
     two: (...buttons) => h(".two", null, ...buttons),
+    round: (kind, label, name, onclick) =>
+      h("button.rnd", { "aria-label": label, onclick }),
+    row: (title, detail, right) => h(".ln", null, title, right),
+    toggles: (title, detail, on, change) =>
+      h("button.ln", { onclick: () => change(!on) }, title),
+    segments: (label, list) => h("span.seg", null, ...list.map((l) => l[1])),
+    choices: (label, list) => h(".mds", null, ...list.map((l) => l.title)),
+    opens: (title, detail, onclick, props) =>
+      h("button.ln", { onclick, ...props }, title),
+    tip: (text) => h("p.tip", null, text),
+    words: (title) => h("div", null, title),
+    serviceName: (id) => id,
+    modelName: (id) => id,
+    setPlatform() {},
+    setUiLanguage() {},
     reason: (error) => error.message,
     sky: {
-      send: (name, ...args) => name !== "resize" && sent.push([name, ...args]),
+      send: (name, ...args) =>
+        name === "resize" ? sizes.push(args) : sent.push([name, ...args]),
       invoke:
         options.invoke ||
-        (async (name) =>
-          name === "voice" ? { rate: 24000, capture: false } : {}),
+        (async (name, ...args) =>
+          name === "voice"
+            ? { rate: 24000, capture: false }
+            : name === "set"
+              ? (sent.push(["set", ...args]), {})
+              : name === "settings"
+                ? {
+                    platform: "darwin",
+                    voice: true,
+                    permissions: {
+                      input: "ready",
+                      screen: "ready",
+                      mic: "ready",
+                    },
+                    shortcutKeys: ["⌃", "Space"],
+                    languages: [],
+                    credentials: {},
+                    reviewMode: "matters",
+                    provider: "chatgpt",
+                    configured: true,
+                    wordsSize: "medium",
+                  }
+                : {}),
       on: (name, fn) => {
         if (name === "ui") emit = fn;
       },
     },
     tr: (text, values) => translate("en", text, values),
-    closeSettings() {},
-    openSettings() {},
   };
-  const source = fs.readFileSync(path.join(__dirname, "../app/bar.js"), "utf8");
-  vm.runInNewContext(source, sandbox, { filename: "bar.js" });
+  if (!options.settings)
+    Object.assign(sandbox, {
+      closeSettings() {
+        get("settings").hidden = true;
+      },
+      openSettings() {
+        get("settings").hidden = false;
+      },
+      settingsBack() {},
+    });
+  const context = vm.createContext(sandbox);
+  for (const file of options.settings ? ["bar.js", "settings.js"] : ["bar.js"])
+    vm.runInContext(
+      fs.readFileSync(path.join(__dirname, "../app", file), "utf8"),
+      context,
+      { filename: file },
+    );
   const text = (node) =>
     typeof node === "string"
       ? node
@@ -134,143 +223,264 @@ function loadBar(options = {}) {
   return {
     get,
     sent,
+    sizes,
     processors,
+    sources,
+    deviceListeners,
+    windowListeners,
+    run: (code) => vm.runInContext(code, context),
     text: (id) => text(get(id)),
     // The two buttons under a message.
     buttons: () => get("sheet").children.at(-1).children,
     ui: (name, data) => emit(name, data),
-    submit: () => get("command").onsubmit({ preventDefault() {} }),
+    press: () => get("go").onclick(),
   };
 }
+const label = (bar) => bar.get("go").getAttribute("aria-label");
 
-test("spoken words show in the bar and never land in the typed draft", async () => {
-  const { get, sent, ui, submit } = loadBar();
-  await submit();
+test("the round button starts listening at rest and stops everything else", async () => {
+  const bar = loadBar();
+  const { get, sent, ui, press } = bar;
+  assert.equal(label(bar), "Start listening");
+  assert.equal(get("said").textContent, "Opensky");
+  await press();
   assert.equal(get("wave").hidden, false);
-  assert.equal(get("stop").hidden, false);
-  await ui("partial", "open calculator");
-  assert.equal(get("words").textContent, "open calculator");
-  assert.equal(get("prompt").value, "");
-  await submit();
+  assert.equal(label(bar), "Stop");
+  await press();
   assert.deepEqual(sent, [["stop"]]);
   await ui("reset");
-  assert.equal(get("words").hidden, true);
-  assert.equal(get("prompt").hidden, false);
+  assert.equal(label(bar), "Start listening");
+  for (const [name, data] of [
+    ["status", "Opening Calculator"],
+    ["review", true],
+    ["record", 10],
+  ]) {
+    await ui(name, data);
+    assert.equal(label(bar), "Stop", name);
+    await press();
+    assert.deepEqual(sent.at(-1), ["stop"], name);
+    await ui("reset");
+  }
+  // Nothing in the pill can type or send a request.
+  assert(!sent.some(([name]) => ["command", "warm"].includes(name)));
 });
 
-test("a typed draft survives a voice session and submits as typed", async () => {
-  const { get, sent, ui, submit } = loadBar();
-  await submit();
-  get("prompt").value = "my draft";
-  await ui("partial", "click save");
-  assert.equal(get("words").textContent, "click save");
-  // A preview can turn out to be nothing.
-  await ui("partial", "");
-  assert.equal(get("words").hidden, true);
-  await ui("reset");
-  assert.equal(get("prompt").value, "my draft");
-  await submit();
-  assert.deepEqual(sent, [["command", "my draft"]]);
-  assert.equal(get("prompt").value, "");
+test("the pill keeps its size and the button keeps its place, whatever arrives", async () => {
+  const bar = loadBar();
+  const { get, sizes, ui } = bar;
+  const button = get("go");
+  await ui("busy", true);
+  await ui("status", "Looking at your screen and reading every row twice");
+  await ui("answering", "A very long answer ".repeat(40));
+  await ui("end", { kind: "done", text: "Saved to Movies" });
+  await ui("record", 10);
+  await ui("busy", false);
+  await ui("end", {
+    kind: "notice",
+    notice: { title: "Not sent", text: "Nothing changed." },
+  });
+  // The same button, and the pill itself is never given a width.
+  assert.equal(get("go"), button);
+  assert.equal(get("row").style.width, undefined);
+  // The window is the pill, or 352 wide around it while a sheet is open.
+  assert(
+    sizes.every(([width]) => [240, 352].includes(width)),
+    sizes,
+  );
+  assert.equal(get("bar").classList.contains("open"), true);
+  get("sheet").hidden = true;
+  await ui("end", { kind: "quiet" });
+  assert.deepEqual(sizes.at(-1), [240, 42]);
 });
 
-test("the bar waits while a question is open, whatever else arrives", async () => {
+test("the model’s and the person’s words never show in the pill", async () => {
+  const { get, ui, text } = loadBar();
+  await ui("listening");
+  await ui("partial", "open my secret notes");
+  assert(!text("bar").includes("secret"));
+  await ui("answering", "Here is your **password** list");
+  assert.equal(get("said").textContent, "Answering");
+  assert(!text("bar").includes("password"));
+  assert.equal(get("sheet").hidden, true);
+  for (const kind of ["reply", "note", "quiet"]) {
+    await ui("end", { kind, text: "Your private reply" });
+    assert.equal(get("sheet").hidden, true, kind);
+    assert(!text("bar").includes("private"), kind);
+  }
+});
+
+test("done shows its words for two seconds, then returns to rest", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  const { get, ui } = loadBar();
+  await ui("end", { kind: "done", text: "Saved to Movies" });
+  assert.equal(get("said").textContent, "Saved to Movies");
+  assert.equal(get("mark").className, "st ok");
+  t.mock.timers.tick(2000);
+  assert.equal(get("said").textContent, "Opensky");
+  assert.equal(get("mark").hidden, true);
+});
+
+test("the pill waits while a question is open, whatever else arrives", async () => {
   const { get, ui, sent } = loadBar();
   await ui("busy", true);
   await ui("status", "Clicking");
   await ui("review", true);
   await ui("status", "Typing");
-  assert.equal(get("words").textContent, "Waiting for you");
-  assert.equal(get("stop").hidden, false);
+  await ui("answering", "Something");
+  assert.equal(get("said").textContent, "Waiting for you");
   await ui("review", false);
   await ui("status", "Typing");
-  assert.equal(get("words").textContent, "Typing");
+  assert.equal(get("said").textContent, "Typing");
   await ui("busy", false);
-  assert.equal(get("prompt").hidden, false);
-  // Nothing the bar can send answers the question.
+  assert.equal(get("said").textContent, "Opensky");
+  // Nothing the pill can send answers the question.
   assert.deepEqual(sent, []);
 });
 
-test("a pause leaves room for its reason beside Carry on and Stop", async () => {
-  const { get, ui } = loadBar();
-  // On a real page a hidden button takes no room.
-  for (const [id, width] of [
-    ["carry", 80],
-    ["stop", 32],
-  ])
-    Object.defineProperty(get(id), "offsetWidth", {
-      get() {
-        return this.hidden ? 0 : width;
-      },
-    });
-  const reason = "Paused. You took over.".length * 7;
-  await ui("busy", true);
-  await ui("end", { kind: "paused", text: "Paused. You took over." });
-  assert.equal(get("carry").hidden, false);
-  assert.equal(get("stop").hidden, false);
-  assert.equal(get("bar").style.width, reason + 88 + 80 + 32 + 9 + "px");
-  await ui("busy", false);
-  assert.equal(get("stop").hidden, true);
-  assert.equal(get("bar").style.width, reason + 88 + 80 + "px");
-  // A long translation may use the full width the window allows.
-  await ui("busy", true);
-  const korean = "일시 정지됨. 직접 조작하셨습니다.";
-  await ui("end", { kind: "paused", text: korean });
-  assert.equal(
-    get("bar").style.width,
-    korean.length * 7 + 88 + 80 + 32 + 9 + "px",
+test("with voice off the microphone can't be pressed and the pill says so", async () => {
+  const bar = loadBar();
+  bar.run(
+    "applyPrefs = (p) => { prefs = p; refresh(); }; applyPrefs({ voice: false })",
   );
-  await ui("end", { kind: "paused", text: "x".repeat(80) });
-  assert.equal(get("bar").style.width, "480px");
+  assert.equal(bar.get("go").disabled, true);
+  assert.equal(bar.get("said").textContent, "Voice is off");
+  await bar.press();
+  assert.deepEqual(bar.sent, []);
+  bar.run("applyPrefs({ voice: true, wayland: true })");
+  assert.equal(bar.get("go").disabled, true);
+  bar.run("applyPrefs({ voice: true })");
+  assert.equal(bar.get("go").disabled, false);
 });
 
-test("a message names its way out and the bar only reports which button it was", async () => {
+test("a message names its way out and the pill only reports which button it was", async () => {
   const { get, ui, sent, buttons, text } = loadBar();
   await ui("end", {
     kind: "notice",
     notice: {
-      title: "Not sent",
-      text: "Everything is still as it was.",
-      left: { label: "Discard", act: "dismiss" },
-      right: { label: "Try again", act: "carry" },
+      title: "Paused. You took over.",
+      text: "Carry on when you’re ready.",
+      left: { label: "Stop", act: "stop" },
+      right: { label: "Carry on", act: "carry" },
     },
   });
   assert.equal(get("sheet").hidden, false);
-  assert.match(text("sheet"), /Not sent.*DiscardTry again/);
+  assert.match(text("sheet"), /Paused.*StopCarry on/);
   buttons()[1].onclick();
   assert.equal(get("sheet").hidden, true);
   assert.deepEqual(sent, [["next", "carry"]]);
 });
 
-test("a reply is shown as text, with only bold, lists and web addresses formatted", async () => {
+test("download progress moves in place and doesn't come back after it is closed", async () => {
   const { get, ui } = loadBar();
-  await ui("end", {
-    kind: "reply",
-    text: "**Over** by 142\n- <img src=x onerror=alert(1)>\n- https://example.com/a.\nhttp://example.com",
-  });
-  const [reply] = get("sheet").children;
-  const [first, list, last] = reply.children;
-  assert.equal(first.children[0].localName, "b");
-  assert.equal(list.localName, "ul");
-  assert.deepEqual(
-    [...list.children[0].children],
-    ["<img src=x onerror=alert(1)>"],
-  );
-  assert.equal(list.children[1].children[0].localName, "a");
-  assert.equal(list.children[1].children[1], ".");
-  assert.deepEqual([...last.children], ["http://example.com"]);
-});
-
-test("download progress doesn't cover a reply or come back after it is closed", async () => {
-  const { get, ui, text } = loadBar();
   const update = (percent) =>
     ui("update", { title: "Getting Opensky 0.10", text: "", percent });
   await update(0);
   await update(40);
   assert.equal(get("sheet").querySelector(".prog i").style.width, "40%");
-  await ui("end", { kind: "reply", text: "Here it is" });
+  get("sheet").hidden = true;
+  get("sheet").dataset.kind = "";
   await update(80);
-  assert.equal(text("sheet"), "Here it is");
+  assert.equal(get("sheet").hidden, true);
+});
+
+test("Settings opens with a right-click and asks for the keyboard only while open", async () => {
+  const bar = loadBar({ settings: true });
+  const { get, sent, run } = bar;
+  await new Promise((resolve) => setImmediate(resolve));
+  const click = { preventDefault() {} };
+  get("row").oncontextmenu(click);
+  assert.equal(get("settings").hidden, false);
+  assert.equal(run("page"), "main");
+  run('go("onscreen")');
+  assert.equal(run("page"), "onscreen");
+  // The round button didn't move: the pill keeps 240, the sheet grows around it.
+  assert.equal(get("bar").classList.contains("open"), true);
+  get("row").oncontextmenu(click);
+  assert.equal(get("settings").hidden, true);
+  run("openSettings()");
+  run("settingsBack()");
+  assert.equal(get("settings").hidden, true);
+  run("openSettings()");
+  run("window.dispatch = 0; leaveSettings()");
+  assert.equal(get("settings").hidden, true);
+  assert.deepEqual(
+    sent.filter(([name]) => name === "keys"),
+    [
+      ["keys", true],
+      ["keys", false],
+      ["keys", true],
+      ["keys", false],
+      ["keys", true],
+      ["keys", false],
+    ],
+  );
+  // A notice is buttons only, so it never asks for the keyboard.
+  await bar.ui("end", { kind: "notice", notice: { title: "Hi", text: "" } });
+  assert.equal(sent.filter(([name]) => name === "keys").length, 6);
+});
+
+test("losing the keyboard right after Settings opens doesn't close it", async () => {
+  let focused = true;
+  const bar = loadBar({ settings: true, focused: () => focused });
+  const { get, run, sent, windowListeners } = bar;
+  await new Promise((resolve) => setImmediate(resolve));
+  const asked = () => sent.filter(([name]) => name === "keys").length;
+  // Closed and opened again at once: the keyboard given back by the first
+  // close leaves this window a moment after the second open.
+  run("openSettings()");
+  run("closeSettings()");
+  run('openSettings("voice")');
+  const before = asked();
+  windowListeners.blur();
+  assert.equal(get("settings").hidden, false);
+  assert.equal(run("page"), "voice");
+  // Opensky asks for the keyboard again.
+  assert.equal(asked(), before + 1);
+  assert.deepEqual(
+    sent.findLast(([name]) => name === "keys"),
+    ["keys", true],
+  );
+  // Once it has been open for a moment, losing the keyboard closes it.
+  run("openedAt = -Infinity");
+  windowListeners.blur();
+  assert.equal(get("settings").hidden, true);
+  // Someone who did go to another app in that first moment: it closes
+  // when the moment is over.
+  run("openSettings()");
+  focused = false;
+  windowListeners.blur();
+  assert.equal(get("settings").hidden, false);
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  assert.equal(get("settings").hidden, true);
+  // With Settings closed, a window that loses the keyboard asks for nothing.
+  const quiet = asked();
+  windowListeners.blur();
+  assert.equal(asked(), quiet);
+});
+
+test("On screen has every choice and one Reset", async () => {
+  const bar = loadBar({ settings: true });
+  const { sent, run, text } = bar;
+  await new Promise((resolve) => setImmediate(resolve));
+  run('openSettings("onscreen")');
+  const page = text("settings");
+  for (const words of [
+    "Text size",
+    "SmallMediumLarge",
+    "Show my words while I talk",
+    "Replies stay",
+    "A whileUntil I click",
+    "Under the button",
+    "Bottom of the screen",
+    "Keep the button on screen",
+    "Reset",
+  ])
+    assert(page.includes(words), words);
+  await run(
+    '[...$("settings").children].find((c) => c.children?.[0]?.children?.[0] === "Reset").children[0].onclick()',
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(sent.at(-1), ["set", "wordsReset", true]);
 });
 
 test("voice stops if a microphone opens but never delivers audio", async (t) => {
@@ -279,16 +489,17 @@ test("voice stops if a microphone opens but never delivers audio", async (t) => 
   const requested = Promise.withResolvers();
   let stopped = 0;
   const track = { stop: () => stopped++ };
-  const { submit, sent, ui, get } = loadBar({
+  const bar = loadBar({
     getUserMedia: () => {
       requested.resolve();
       return permission.promise;
     },
   });
-  const opening = submit();
+  const { press, sent, ui } = bar;
+  const opening = press();
   await requested.promise;
   t.mock.timers.tick(10000);
-  assert.equal(get("stop").hidden, false);
+  assert.equal(label(bar), "Stop");
   assert.deepEqual(sent, []);
   permission.resolve({
     getTracks: () => [track],
@@ -303,10 +514,10 @@ test("voice stops if a microphone opens but never delivers audio", async (t) => 
 
 test("silent PCM keeps voice active until the audio stream stalls", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  const { submit, processors, sent, ui } = loadBar({
+  const { press, processors, sent, ui } = loadBar({
     invoke: async () => ({ rate: 16000, capture: false }),
   });
-  await submit();
+  await press();
   const data = new ArrayBuffer(640);
   t.mock.timers.tick(4000);
   processors[0].port.onmessage({ data });
@@ -324,11 +535,11 @@ test("silent PCM keeps voice active until the audio stream stalls", async (t) =>
 
 test("only the current worklet can report audio or stop a restarted session", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  const { submit, processors, sent, ui } = loadBar();
-  await submit();
+  const { press, processors, sent, ui } = loadBar();
+  await press();
   t.mock.timers.tick(3000);
   await ui("reset");
-  await submit();
+  await press();
   const data = new ArrayBuffer(960);
   processors[0].onprocessorerror?.();
   processors[0].port.onmessage({ data });
@@ -344,16 +555,96 @@ test("only the current worklet can report audio or stop a restarted session", as
   ]);
 });
 
+test("listening follows the Mac to another microphone, and a muted one is left alone", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const opened = [];
+  let name = "Default - Desk microphone";
+  const { press, processors, sources, sent, deviceListeners } = loadBar({
+    invoke: async () => ({ rate: 16000, capture: false }),
+    microphone: () => name,
+    getUserMedia: async () => {
+      const track = { stopped: false, label: name };
+      track.stop = () => (track.stopped = true);
+      opened.push(track);
+      return { getTracks: () => [track], getAudioTracks: () => [track] };
+    },
+  });
+  await press();
+  const settle = async () => {
+    for (let i = 0; i < 6; i++)
+      await new Promise((resolve) => setImmediate(resolve));
+  };
+  const noise = new Int16Array(320).fill(3).buffer;
+  const push = (count, data) => {
+    for (let i = 0; i < count; i++) processors[0].port.onmessage({ data });
+  };
+  // Pure silence may be a stream that was left behind. It's opened again
+  // after 3 s and after 30 s. A microphone that is really muted stays quiet,
+  // and is then left alone.
+  push(149, new ArrayBuffer(640));
+  await settle();
+  assert.equal(opened.length, 1);
+  push(1, new ArrayBuffer(640));
+  await settle();
+  assert.equal(opened.length, 2);
+  assert.equal(opened[0].stopped, true);
+  push(1350, new ArrayBuffer(640));
+  await settle();
+  assert.equal(opened.length, 3);
+  push(9000, new ArrayBuffer(640));
+  await settle();
+  assert.equal(opened.length, 3);
+  push(1, noise);
+  // The Mac changes to another microphone, and says so.
+  name = "Default - Laptop microphone";
+  deviceListeners.devicechange();
+  deviceListeners.devicechange();
+  t.mock.timers.tick(500);
+  await settle();
+  assert.equal(opened.length, 4);
+  assert.equal(opened[2].stopped, true);
+  assert.equal(opened[3].stopped, false);
+  assert.equal(sources.length, 4);
+  // Letting go of the old microphone isn't a failure, and the new one has
+  // time to start.
+  opened[2].onended?.();
+  t.mock.timers.tick(9000);
+  assert.equal(
+    sent.some(([kind]) => kind === "stop"),
+    false,
+  );
+  // It changes back without a word. Silence is what gives it away.
+  name = "Default - Desk microphone";
+  push(149, new ArrayBuffer(640));
+  await settle();
+  assert.equal(opened.length, 4);
+  push(1, new ArrayBuffer(640));
+  await settle();
+  assert.equal(opened.length, 5);
+  assert.equal(opened[3].stopped, true);
+  // Sound, and no change: nothing is opened again.
+  push(500, noise);
+  deviceListeners.devicechange();
+  t.mock.timers.tick(500);
+  await settle();
+  assert.equal(opened.length, 5);
+  // A new microphone that goes quiet for good is a failure after all.
+  t.mock.timers.tick(14000);
+  assert.notDeepEqual(sent.at(-1), ["stop", "microphone"]);
+  t.mock.timers.tick(7000);
+  assert.deepEqual(sent.at(-1), ["stop", "microphone"]);
+});
+
 test("voice reports a lost track or mismatched PCM without forwarding it", async () => {
   for (const reason of ["ended", "wrongRate"]) {
     const track = { stop() {} };
-    const { submit, processors, sent, ui } = loadBar({
+    const { press, processors, sent, ui } = loadBar({
       getUserMedia: async () => ({
         getTracks: () => [track],
         getAudioTracks: () => [track],
       }),
     });
-    await submit();
+    await press();
     if (reason === "ended") track.onended();
     else processors[0].port.onmessage({ data: new ArrayBuffer(640) });
     await ui("reset");
@@ -361,30 +652,25 @@ test("voice reports a lost track or mismatched PCM without forwarding it", async
   }
 });
 
-test("only the current voice startup error reaches the bar after reset", async (t) => {
+test("only the current voice startup error reaches the pill after reset", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   for (const [next, shown] of [
     ["none", true],
     ["retry", false],
-    ["typed", false],
     ["working", false],
   ]) {
     let starts = 0;
-    const { get, sent, submit, ui } = loadBar({
+    const { get, sent, press, ui } = loadBar({
       invoke: async (name) => {
         if (name !== "voice") return {};
         if (++starts === 1) throw Error("Failed to start");
         return { rate: 24000, capture: false };
       },
     });
-    await submit();
+    await press();
     assert.deepEqual(sent, [["stop"]]);
     await ui("reset");
-    if (next === "retry") await submit();
-    if (next === "typed") {
-      get("prompt").value = "List workflows";
-      await submit();
-    }
+    if (next === "retry") await press();
     if (next === "working") await ui("status", "Thinking");
     t.mock.timers.tick(60);
     assert.equal(get("sheet").dataset.kind === "notice", shown, next);
@@ -396,7 +682,7 @@ test("a second press while voice connects opens no extra microphone", async () =
   const connecting = Promise.withResolvers();
   let opened = 0;
   let stopped = 0;
-  const { sent, ui, submit } = loadBar({
+  const { sent, ui, press } = loadBar({
     invoke: (name) =>
       name === "voice" ? connecting.promise : Promise.resolve({}),
     getUserMedia: async () => {
@@ -405,8 +691,8 @@ test("a second press while voice connects opens no extra microphone", async () =
       return { getAudioTracks: () => [track], getTracks: () => [track] };
     },
   });
-  const first = submit();
-  const second = submit();
+  const first = press();
+  const second = press();
   connecting.resolve({ rate: 24000, capture: false });
   await Promise.all([first, second]);
   assert.equal(opened, 1);

@@ -10,6 +10,7 @@ module.exports = async function checkSetup({
   until,
   keys,
   store,
+  command,
 }) {
   const mac = process.platform === "darwin";
   const find = (name) =>
@@ -176,7 +177,7 @@ module.exports = async function checkSetup({
   );
   assert(bar.isVisible(), "Practice uses the real bar");
   // A finished request moves the practice on. Nothing is sent to an AI here.
-  await bar.webContents.executeJavaScript('sky.send("command","label Ready")');
+  command("label Ready");
   await until(
     () => guide('document.body.innerText.includes("Done")'),
     "the practice to notice a finished request",

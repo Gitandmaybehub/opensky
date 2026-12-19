@@ -10,7 +10,8 @@ const {
 const { createOpen } = require("./open");
 
 // Both need Electron (desktop capture and the image clipboard).
-const unsupported = ["copy_region", "record"];
+// Only the app can work inside one window.
+const unsupported = ["copy_region", "record", "switch"];
 const marks = ["label", "box", "line"];
 
 function toScreen(bounds, { x, y }) {

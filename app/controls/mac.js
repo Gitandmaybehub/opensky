@@ -42,11 +42,23 @@ const windowButtons = new Map([
 ]);
 const fields = ["id", "role", "name", "x", "y", "width", "height"];
 const same = (a, b) => fields.every((key) => a[key] === b?.[key]);
+// A window from list_windows and the same window through AX can differ by a
+// rounding step.
+const near = (a, b) =>
+  ["x", "y", "width", "height"].every((key) => Math.abs(a[key] - b[key]) <= 1);
+// A sheet (a save or alert panel) is listed as a window of its own, but in
+// AX it lives inside its document window.
+const holds = (outer, inner) =>
+  inner.x >= outer.x - 1 &&
+  inner.y >= outer.y - 1 &&
+  inner.x + inner.width <= outer.x + outer.width + 1 &&
+  inner.y + inner.height <= outer.y + outer.height + 1;
 
 function createAdapter(lib) {
   const bind = (prototype) => lib.func(prototype);
   const trusted = bind("bool AXIsProcessTrusted(void)");
   const system = bind("void *AXUIElementCreateSystemWide(void)");
+  const application = bind("void *AXUIElementCreateApplication(int)");
   const getPid = bind("int AXUIElementGetPid(void *, _Out_ int *)");
   const timeout = bind("int AXUIElementSetMessagingTimeout(void *, float)");
   const attribute = bind(
@@ -130,11 +142,17 @@ function createAdapter(lib) {
     saved = undefined;
   }
 
-  function run(target, press, signal) {
+  // Without a pid: the focused window of the app in front, as before. With a
+  // pid: that app's window even when it is behind other windows, the one
+  // matching frame when given, else its focused or main window.
+  function run(target, press, signal, { pid: wanted, frame } = {}) {
     const reading = target === null;
     const fail = reading ? null : false;
     const previousSnapshot = saved;
-    const deadline = performance.now() + (reading ? 160 : 240);
+    const background = Number.isInteger(wanted) && wanted > 0;
+    // A press in a window behind others waits longer for the app's answer.
+    const deadline =
+      performance.now() + (reading ? 160 : press && background ? 420 : 240);
     const owned = [],
       keys = new Map();
     function check() {
@@ -173,8 +191,64 @@ function createAdapter(lib) {
     try {
       check();
       if (!trusted()) return fail;
-      const desktop = own(system());
+      if (background && wanted === process.pid) return fail;
+      const desktop = background ? null : own(system());
+      const appElement = background ? own(application(wanted)) : null;
+      // A sheet answers for its own controls (their AXWindow is the sheet),
+      // so in the background a sheet can be the window that is read.
+      function windowFrame(win, kinds = ["AXWindow"]) {
+        const [role, minimized, pos, size] = read(
+          win,
+          "AXRole",
+          "AXMinimized",
+          "AXPosition",
+          "AXSize",
+        );
+        const rect = bounds(pos, size);
+        if (!rect || !kinds.includes(string(role)) || flag(minimized))
+          return null;
+        return rect;
+      }
+      function sheetOf(win) {
+        const list = copy(children, win, key("AXChildren"), 0, 64);
+        if (!list || type(list) !== arrayType) return null;
+        for (let i = 0; i < count(list); i++) {
+          const el = at(list, i);
+          if (!el || pid(el) !== wanted || timeout(el, 0.04)) continue;
+          const rect = windowFrame(el, ["AXSheet"]);
+          if (rect && near(rect, frame))
+            return { win: el, owner: wanted, rect, sheet: true };
+        }
+        return null;
+      }
+      function backgroundFocus() {
+        const app = appElement;
+        if (pid(app) !== wanted || timeout(app, 0.04)) return null;
+        const [hidden, focused, main] = read(
+          app,
+          "AXHidden",
+          "AXFocusedWindow",
+          "AXMainWindow",
+        );
+        if (flag(hidden) !== false) return null;
+        const candidates = [];
+        if (frame) {
+          const list = copy(children, app, key("AXWindows"), 0, 32);
+          if (list && type(list) === arrayType)
+            for (let i = 0; i < count(list); i++) candidates.push(at(list, i));
+        } else candidates.push(focused, main);
+        let sheet = null;
+        for (const win of candidates) {
+          if (!win || pid(win) !== wanted || timeout(win, 0.04)) continue;
+          const rect = windowFrame(win);
+          if (!rect) continue;
+          if (!frame || near(rect, frame)) return { win, owner: wanted, rect };
+          if (!sheet && holds(rect, frame)) sheet = sheetOf(win);
+        }
+        return sheet;
+      }
       function focus() {
+        if (background) return backgroundFocus();
         const app = copy(attribute, desktop, key("AXFocusedApplication"));
         const owner = pid(app);
         // Setting a timeout on the system-wide object changes the entire
@@ -194,22 +268,17 @@ function createAdapter(lib) {
           timeout(win, 0.04)
         )
           return null;
-        const [role, minimized, pos, size] = read(
-          win,
-          "AXRole",
-          "AXMinimized",
-          "AXPosition",
-          "AXSize",
-        );
-        const rect = bounds(pos, size);
-        if (!rect || string(role) !== "AXWindow" || flag(minimized))
-          return null;
-        return { win, owner, rect };
+        const rect = windowFrame(win);
+        return rect ? { win, owner, rect } : null;
       }
       const active = focus();
       if (!active) return fail;
-      const { win, owner, rect } = active;
-      const current = saved && saved.owner === owner && equal(saved.win, win);
+      const { win, owner, rect, sheet } = active;
+      const current =
+        saved &&
+        saved.owner === owner &&
+        saved.background === background &&
+        equal(saved.win, win);
       function stillFocused() {
         const latest = focus();
         return (
@@ -221,9 +290,14 @@ function createAdapter(lib) {
       function hitControl(el, x, y) {
         // Some AX providers hit the caption/icon inside a control. Do not
         // follow an interactive child, a different process or an overlay.
-        const top = copy(hit, desktop, x, y);
+        // In the background the app's own hit test ignores other apps'
+        // windows on top, but still sees the app's own windows.
+        const top = copy(hit, background ? appElement : desktop, x, y);
         if (!top) return false;
         if (equal(el, top)) return true;
+        // AppKit's hit test stops at a sheet, not its buttons. The sheet on
+        // top at that point still proves nothing covers the control.
+        if (sheet && equal(win, top)) return true;
         if (pid(top) !== owner || timeout(top, 0.04)) return false;
         const [kind, parent] = read(top, "AXRole", "AXParent");
         return (
@@ -264,7 +338,13 @@ function createAdapter(lib) {
           "AXTitle",
           "AXDescription",
         );
-        if (pid(parent) !== owner || !equal(win, parent)) return null;
+        // A control of a sheet reports a window AX can't resolve, so there
+        // the walk from the sheet itself is what scopes the controls.
+        if (
+          pid(sheet ? el : parent) !== owner ||
+          (!sheet && !equal(win, parent))
+        )
+          return null;
         const box = bounds(pos, size);
         if (!box) return null;
         if (
@@ -318,7 +398,19 @@ function createAdapter(lib) {
         // activation, including when the application fails to acknowledge it.
         if (press) saved.used = true;
         check();
-        return !press || perform(el, action) === 0;
+        if (!press) return true;
+        // An app behind other windows answers more slowly than one in front.
+        // Give it the time that is left, or a press that did arrive is
+        // reported as unsure.
+        if (background)
+          timeout(
+            el,
+            Math.min(
+              0.3,
+              Math.max(0.04, (deadline - performance.now()) / 1000 - 0.03),
+            ),
+          );
+        return perform(el, action) === 0;
       }
 
       const queue = [],
@@ -338,8 +430,10 @@ function createAdapter(lib) {
         if (items.length >= 64 || performance.now() > deadline - 30) break;
         const data = inspect(el, enqueue);
         if (!data || items.some((item) => equal(item.el, el))) continue;
-        const previous =
-          current && saved.items.find((item) => equal(item.el, el));
+        // current can be false (another window), which has no .control.
+        const previous = current
+          ? saved.items.find((item) => equal(item.el, el))
+          : undefined;
         items.push({
           el,
           control: { id: previous?.control.id ?? randomUUID(), ...data },
@@ -349,10 +443,11 @@ function createAdapter(lib) {
       check();
       const id = current ? saved.id : randomUUID();
       dispose();
-      saved = { owner, id, win: retain(win), items };
+      saved = { owner, background, id, win: retain(win), items };
       for (const item of items) retain(item.el);
       return {
         window: id,
+        rect: { ...rect },
         controls: items.map(({ control }) => ({ ...control })),
       };
     } catch {
@@ -363,9 +458,10 @@ function createAdapter(lib) {
     }
   }
   return {
-    snapshot: ({ signal } = {}) => run(null, false, signal),
-    matches: (target) => run(target ?? {}, false, target?.signal),
-    press: (target) => run(target ?? {}, true, target?.signal),
+    snapshot: ({ signal, pid, frame } = {}) =>
+      run(null, false, signal, { pid, frame }),
+    matches: (target) => run(target ?? {}, false, target?.signal, target),
+    press: (target) => run(target ?? {}, true, target?.signal, target),
     dispose,
   };
 }

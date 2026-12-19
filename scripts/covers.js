@@ -24,9 +24,14 @@ const covers = [
       h1 { align-items: center; display: flex; font-size: 158px; gap: 30px; justify-content: center }
       h1 svg { fill: currentColor; height: 124px; stroke: none }
       .pitch p { color: #fff; font-size: 43px; margin: 20px 0 0; max-width: none }
-      .stage { flex: none; min-height: 0; padding: 34px 0 0 }
-      .more { color: #fff; font-size: 33px; font-weight: 560; letter-spacing: -0.01em; margin-top: 40px; text-align: center }
-      .hero .bar { font-size: 33px; width: 19em }`,
+      .stage { flex: none; min-height: 0; padding: 30px 0 0 }
+      .more { color: #fff; font-size: 33px; font-weight: 560; letter-spacing: -0.01em; margin-top: 30px; text-align: center }
+      .hero .bar { font-size: 33px; width: 9.4em }
+      .hero .bar .words { display: none }
+      .hero .wave { flex: 1; min-width: 0 }
+      .stop { background: #fff; border-radius: 50%; display: grid; flex: none; height: 1.75em; place-items: center; width: 1.75em }
+      .stop::after { background: #0b1730; border-radius: 0.1em; content: ""; height: 0.5em; width: 0.5em }
+      .said { background: #0b0b0df2; border-radius: 0.78em; box-shadow: 0 14px 34px #02071599; color: #fff; font-size: 31px; font-weight: 520; letter-spacing: -0.01em; margin-top: 12px; padding: 0.46em 0.9em }`,
     up: 0.24,
     mark: true,
     title: "Opensky",
@@ -67,6 +72,9 @@ async function draw({
     if (${!!mark}) document.querySelector("h1").insertAdjacentHTML("afterbegin", ${JSON.stringify(logo)});
     document.querySelector(".pitch p").textContent = ${JSON.stringify(words)};
     hero.querySelector(".words").textContent = ${JSON.stringify(request)};
+    // The pill only listens. What was said is typed out under it.
+    hero.append(Object.assign(document.createElement("span"), { className: "stop" }));
+    hero.after(Object.assign(document.createElement("div"), { className: "said", textContent: ${JSON.stringify(request)} }));
     runs.set(hero, {});
     hero.classList.remove("finished");
     hero.classList.add("talking");

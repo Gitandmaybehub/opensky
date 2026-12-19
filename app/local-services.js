@@ -100,11 +100,11 @@ async function ready(name, request = fetch, signal) {
     // Never look for another speech server when this installation is damaged.
     if (packaged.incomplete)
       throw new WhisperUnavailable(
-        "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.",
+        "Part of Opensky’s voice is missing. Install Opensky again to use it.",
       );
     const url = await packaged.start().catch(() => {
       throw new WhisperUnavailable(
-        "Voice couldn’t start. Try again, or reopen Opensky. You can still type.",
+        "Voice couldn’t start. Try again, or reopen Opensky.",
       );
     });
     signal?.throwIfAborted();
@@ -118,7 +118,7 @@ async function ready(name, request = fetch, signal) {
     throw new WhisperUnavailable(
       error.name === "TimeoutError"
         ? "whisper-server at {url} timed out. Wait for the model to load, then refresh."
-        : "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.",
+        : "Cannot reach whisper-server at {url}. Start it on this computer.",
     );
   });
   if (name === "whisper") {
@@ -232,7 +232,7 @@ async function transcribe(wav, request, signal, language, tr) {
   const token = whisperLanguage(language);
   if (!token)
     throw Error(
-      "Whisper has no speech model for this language. Type a command or choose another connection.",
+      "Whisper has no speech model for this language. Choose another language or another connection.",
     );
   // Start the server before the time limit for this clip begins.
   const server = packaged;
@@ -286,11 +286,21 @@ async function transcribe(wav, request, signal, language, tr) {
   });
   const text = data?.text;
   if (typeof text !== "string") throw Error("Missing local transcript.");
+  // Whisper closes nearly every clip with a full stop, even one cut off in
+  // the middle of a sentence, so the mark says nothing about being finished.
+  // A pause or a video in the room comes back as a tag inside the words,
+  // like [BLANK_AUDIO], and a change of speaker as >>. Nobody said those.
   const trimmed = text
+    .replace(/\[[^\]\n]{0,40}\]/g, " ")
+    .replace(/(^|\n)\s*(?:>>+\s*)+/g, "$1")
+    .replace(/\s+/g, " ")
     .trim()
     .replace(/[.!?。]+$/u, "")
     .trim();
   if (hint && hint.replace(/[.。]+$/u, "") === trimmed) return "";
+  // Noise can come back as a symbol or an emoji. Words have a letter or a
+  // number in them.
+  if (!/[\p{L}\p{N}]/u.test(trimmed)) return "";
   return /^(?:\[.*\]|\(.*\)|♪.*|you|thank you|thanks for watching)$/i.test(
     trimmed,
   )

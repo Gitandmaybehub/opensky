@@ -83,23 +83,54 @@ app
       const win = find(page);
       await win.webContents.executeJavaScript(code + ";0", true);
       await wait(1600);
-      const png = await win.webContents.capturePage();
-      if (png.isEmpty()) throw Error("Empty capture: " + name);
-      fs.writeFileSync(path.join(output, name + ".png"), png.toPNG());
-      console.log(name, png.getSize());
+      // Two pixels a point from any display, so the pictures are as sharp
+      // from an ordinary monitor as from a Retina one.
+      const tools = win.webContents.debugger;
+      if (!tools.isAttached()) tools.attach("1.3");
+      const [width, height] = win.getContentSize();
+      await tools.sendCommand("Emulation.setDeviceMetricsOverride", {
+        width,
+        height,
+        deviceScaleFactor: 2,
+        mobile: false,
+      });
+      await tools.sendCommand("Emulation.setDefaultBackgroundColorOverride", {
+        color: { r: 0, g: 0, b: 0, a: 0 },
+      });
+      await wait(150);
+      const { data } = await tools.sendCommand("Page.captureScreenshot", {
+        format: "png",
+      });
+      await tools.sendCommand("Emulation.clearDeviceMetricsOverride");
+      const png = Buffer.from(data, "base64");
+      if (png.length < 500) throw Error("Empty capture: " + name);
+      fs.writeFileSync(path.join(output, name + ".png"), png);
+      console.log(name, { width: width * 2, height: height * 2 });
     }
-    await shot("bar", "bar", "input.blur()");
-    await shot(
-      "bar-typing",
-      "bar",
-      'input.value="Where did I go over budget?";refresh();input.blur()',
+    await shot("bar", "bar", 'show("idle")');
+    await shot("bar-working", "bar", 'show("working", "Reading your budget")');
+    // The words window, as it looks once a reply has finished typing. Its
+    // page is sized by the main process, so wait for that before the picture.
+    const typed = (kind, text) =>
+      find("words").webContents.send("words", { kind, text, final: true });
+    typed(
+      "reply",
+      "You’re **$205 over** this month. Nearly all of it is groceries and eating out.",
     );
-    await shot(
-      "bar-reply",
-      "bar",
-      'input.value="";finish({kind:"reply",text:"You’re over in two places:\\n- **Groceries** by 142\\n- **Eating out** by 141\\n\\nThe rest is on track."});input.blur()',
-    );
-    for (const page of ["main", "ai", "voice", "ask", "access", "more"])
+    await wait(2600);
+    await shot("words-reply", "words", "0");
+    typed("clear");
+    // Settings opens under a pill that is at rest.
+    await find("bar").webContents.executeJavaScript('show("idle");0', true);
+    for (const page of [
+      "main",
+      "ai",
+      "voice",
+      "onscreen",
+      "ask",
+      "access",
+      "more",
+    ])
       await shot("settings-" + page, "bar", `openSettings("${page}")`);
     await find("bar").webContents.executeJavaScript(
       'closeSettings();sky.invoke("openSetup","welcome");0',

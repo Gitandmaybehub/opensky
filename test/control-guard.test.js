@@ -529,6 +529,65 @@ test("a late screen update is sampled once without sending more input", async ()
   assert.match(await guard.after(click, false), /screen changed/);
   assert.deepEqual(events, ["ask", "press", "ask", "press"]);
 });
+test("a look from a moment ago serves the next background click", async () => {
+  let looks = 0,
+    shown = "one";
+  const { guard, events } = setup({ reviewMode: () => "never" });
+  guard.read = async () => (looks++, shown);
+  const step = (x, options) => guard.before({ ...click, x }, noop, options);
+  const did = (x) => guard.after({ ...click, x }, true);
+  await guard.observe("one");
+  await step(100, { fresh: 300 });
+  shown = "two";
+  await did(100);
+  // The look that ended the last step is this step's look.
+  let seen = looks;
+  await step(300, { fresh: 300 });
+  assert.equal(looks, seen);
+  // Without the allowance the screen is read again.
+  shown = "three";
+  await did(300);
+  seen = looks;
+  await step(500);
+  assert.equal(looks, seen + 1);
+  // So it is after a question, which can take a while to answer.
+  shown = "four";
+  await did(500);
+  guard.reviewMode = () => "all";
+  seen = looks;
+  await step(700, { fresh: 300 });
+  assert.equal(looks, seen + 1);
+  assert.equal(events.filter((e) => e === "ask").length, 1);
+});
+test("in a picture of one window, a change anywhere lets the same key be pressed again", async () => {
+  // The key looks the same after a press. The number shows somewhere else.
+  const { guard } = setup({
+    reviewMode: () => "never",
+    snapshot: () => view(),
+    screen: ["1", "1", "11", "11", "11", "11", "11"],
+  });
+  const compared = [];
+  guard.patchMatches = (a, b, step) => {
+    compared.push(step.action);
+    return step.action === "wait" ? a === b : true;
+  };
+  await guard.observe("0");
+  await guard.before(click, noop);
+  assert.match(
+    await guard.after(click, true, { arrived: true, whole: true }),
+    /screen changed/,
+  );
+  await guard.before(click, noop);
+  assert.match(
+    await guard.after(click, true, { arrived: true, whole: true }),
+    /screen changed/,
+  );
+  assert(compared.includes("wait"));
+  // Nothing changed anywhere in the window: the same click isn't sent again.
+  await guard.before(click, noop);
+  await guard.after(click, true, { arrived: true, whole: true });
+  await assert.rejects(guard.before(click, noop), /no visible effect/);
+});
 test("unrelated motion cannot confirm a click or unlock dependent input", async () => {
   const { guard } = setup({ screen: ["before", "clock1", "clock2"] });
   await guard.observe("before");
