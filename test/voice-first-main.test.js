@@ -23,6 +23,7 @@ function desktop(t, platform = "darwin", { config = {} } = {}) {
     x: 500,
     typing: false,
     typedLately: () => false,
+    said: [],
   };
   const driver = {
     typing: () => state.typing,
@@ -118,6 +119,9 @@ function desktop(t, platform = "darwin", { config = {} } = {}) {
         webContents: { send: (channel, name, data) => state.ui.push([name, data]) },
       };
       visibility = { park: () => false, restore() {}, review() {} };
+      // The words on screen. The test reads what was sent to them.
+      words = { isDestroyed: () => false };
+      toWords = (channel, message) => state.said.push(message);
       guard.read = async () => String(state.frame);
       guard.delay = async (t) => {};
       // Requests go nowhere. The test only sees which ones were started.
@@ -411,6 +415,16 @@ test("the first Stop ends the work and keeps listening, the second ends listenin
   assert.equal(live.closed, 1);
   assert.equal(desk.get().voice, false);
   assert.equal(desk.get().live, null);
+});
+
+test("Stop takes words that were still being heard off the screen", (t) => {
+  const desk = desktop(t, "darwin");
+  const live = { speech: { recognize: () => "" }, close() {} };
+  desk.set({ voice: true, busy: false, live });
+  desk.said.length = 0;
+  desk.halt();
+  assert.equal(desk.get().voice, false);
+  assert.deepEqual(desk.said[0], { kind: "you", text: "" });
 });
 
 test("with Keep listening off, Stop ends listening at once", (t) => {

@@ -288,7 +288,12 @@ async function transcribe(wav, request, signal, language, tr) {
   if (typeof text !== "string") throw Error("Missing local transcript.");
   // Whisper closes nearly every clip with a full stop, even one cut off in
   // the middle of a sentence, so the mark says nothing about being finished.
+  // A pause or a video in the room comes back as a tag inside the words,
+  // like [BLANK_AUDIO], and a change of speaker as >>. Nobody said those.
   const trimmed = text
+    .replace(/\[[^\]\n]{0,40}\]/g, " ")
+    .replace(/(^|\n)\s*(?:>>+\s*)+/g, "$1")
+    .replace(/\s+/g, " ")
     .trim()
     .replace(/[.!?。]+$/u, "")
     .trim();

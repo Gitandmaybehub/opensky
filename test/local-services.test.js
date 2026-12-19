@@ -66,6 +66,25 @@ test("noise that comes back as symbols isn't words", async () => {
   assert.equal(await said("열어"), "열어");
 });
 
+test("tags and speaker marks inside the words are left out", async () => {
+  const { signal } = new AbortController();
+  const said = (text) =>
+    transcribe(wav, async () => ok({ text }), signal, "en");
+  assert.equal(
+    await said(" >> >> Open my notes. [BLANK_AUDIO]"),
+    "Open my notes",
+  );
+  assert.equal(await said("[BLANK_AUDIO] [MUSIC]"), "");
+  assert.equal(await said(">> "), "");
+  // A long request comes back on several lines. It is one sentence.
+  assert.equal(
+    await said(" Open the notes\n and make it bigger."),
+    "Open the notes and make it bigger",
+  );
+  // Signs someone might really mean stay.
+  assert.equal(await said("is 5 >> 2"), "is 5 >> 2");
+});
+
 test("transcribe reports clean errors on JSON null and non-JSON 200 responses", async () => {
   await assert.rejects(
     transcribe(wav, async () => ok(null), new AbortController().signal, "en"),

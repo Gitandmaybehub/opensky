@@ -1316,6 +1316,8 @@ function stop(message = "") {
   presence?.setToolTip("Opensky");
   globalShortcut.unregister("Escape");
   ui("reset");
+  // Words that were still being heard belong to nothing now.
+  say({ kind: "you", text: "" });
   if (message) problem(message);
   if (resume) setTimeout(() => !voice && !busy && ui("listen"), 200);
   else restPill();

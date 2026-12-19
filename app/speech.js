@@ -174,6 +174,8 @@ class Speech {
       this.idle = this.heard.slice(-steadyBlocks);
       this.learnUsual();
       const tail = this.parts.slice(-(preroll + onsetWindow));
+      // Words from an earlier look at this sound leave the screen with it.
+      this.onPartial?.("");
       this.reset();
       this.parts = tail;
       return;

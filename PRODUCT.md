@@ -412,6 +412,7 @@ You change how it looks under **Settings → On screen**: the text size, whether
 | **WORDS-3** | A finished reply stays about 6 seconds, plus a little more for each letter. Pointing at it holds it. With **Until I click**, it stays until you click it. |
 | **WORDS-4** | With **Reduce motion** on in your system, the whole reply appears at once. |
 | **WORDS-5** | On a Mac, the words are left out of the pictures the AI sees while it works. They show up in your own screenshots and recordings at other times. |
+| **WORDS-6** | Your words leave the screen when you press Stop, and when a sound turns out not to be words. |
 
 ### Screens
 
@@ -459,7 +460,7 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 | **VOICE-10** | With Vercel AI Gateway or your own server, a sound while Opensky works only replaces the request once it turns out to be words. A cough or music doesn’t stop the work. |
 | **VOICE-11** | With **Keep listening after each request** on, Opensky listens again after each request, and after Stop. Pressing Stop or <kbd>Esc</kbd> a second time ends listening. |
 | **VOICE-12** | When your computer changes to another microphone while Opensky listens, such as a headset, Opensky follows it. A microphone that sends pure silence is opened again after 3 seconds and after 30 seconds, then left alone until the computer changes microphones. |
-| **VOICE-13** | Speech that comes back from this computer as symbols only, with no letter or number in it, isn’t a request. |
+| **VOICE-13** | Speech that comes back from this computer as symbols only, with no letter or number in it, isn’t a request. Tags such as `[BLANK_AUDIO]` and the `>>` that marks a new speaker are left out of your words. |
 
 ### Screens
 

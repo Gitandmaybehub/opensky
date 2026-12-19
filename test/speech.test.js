@@ -274,6 +274,22 @@ test("sound without words is let go, and a request said into it is heard", async
   assert(seconds(submitted[0]) < 12);
 });
 
+test("words shown for a sound that is let go leave the screen", async () => {
+  const shown = [];
+  let text = "hello there";
+  const { push } = listen(
+    async () => text,
+    (words) => shown.push(words),
+  );
+  push(30, 500);
+  await settle();
+  assert.equal(shown.at(-1), "hello there");
+  // From here Whisper hears no words in it, for more than 6 s.
+  text = "";
+  await room(push, 1500);
+  assert.equal(shown.at(-1), "");
+});
+
 test("a 40 second utterance is submitted whole", async () => {
   const { push, submitted } = listen(async () => "and");
   for (let i = 0; i < 40; i++) {
