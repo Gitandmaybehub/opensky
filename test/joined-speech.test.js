@@ -180,3 +180,31 @@ test("noise during work changes nothing, and later words still join", async () =
   assert.equal(d.calls.length, 2);
   assert.equal(d.said(d.calls[1]), "Find my tax file in the blue folder");
 });
+
+test("words that weren't said to Opensky are told apart, and never remembered", async () => {
+  const d = desk(["he shoots he scores what a game"]);
+  await d.speak();
+  assert.equal(d.calls.length, 1);
+  // Sound may come from a video or a call. The model is told so.
+  assert.match(
+    d.calls[0].body.messages[0].content,
+    /plainly not meant for you/,
+  );
+  d.calls[0].answer("[not for me]");
+  await d.settle();
+  assert.deepEqual(d.answers, ["[not for me]"]);
+  assert.deepEqual(d.client.history, []);
+  assert.deepEqual(d.errors, []);
+});
+
+test("a request another app sent is always a request", async () => {
+  const d = desk([]);
+  const asked = d.client.ask("Open the notes");
+  await d.settle();
+  assert.doesNotMatch(
+    d.calls[0].body.messages[0].content,
+    /plainly not meant for you/,
+  );
+  d.calls[0].answer("Done.");
+  await asked;
+});

@@ -427,6 +427,32 @@ test("Stop takes words that were still being heard off the screen", (t) => {
   assert.deepEqual(desk.said[0], { kind: "you", text: "" });
 });
 
+test("words that weren't for Opensky end quietly, with nothing on screen", (t) => {
+  const desk = desktop(t, "darwin", { config: { provider: "chatgpt" } });
+  const client = desk.connect();
+  desk.set({ voice: true });
+  desk.said.length = 0;
+  desk.ui.length = 0;
+  // The reply arrives a few letters at a time.
+  client.callbacks.status("[not");
+  client.callbacks.status("[not for me]");
+  client.callbacks.done("[not for me]");
+  assert.equal(
+    desk.said.some((m) => m.kind === "reply"),
+    false,
+  );
+  assert.equal(
+    desk.ui.some(([name]) => name === "answering"),
+    false,
+  );
+  // Still listening for the next thing said.
+  assert.equal(desk.get().voice, true);
+  assert.equal(desk.get().busy, false);
+  // A real answer is shown as before.
+  client.callbacks.done("The capital of France is Paris, and it is lovely.");
+  assert.equal(desk.said.at(-1).kind, "reply");
+});
+
 test("with Keep listening off, Stop ends listening at once", (t) => {
   const desk = desktop(t, "darwin", { config: { keepListening: false } });
   const live = {

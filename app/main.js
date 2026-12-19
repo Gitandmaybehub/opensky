@@ -1568,6 +1568,8 @@ function progress(text) {
   // A sound may turn out to be nothing. The button keeps showing the voice.
   if (text === "Transcribing locally…") return void (doingNow = tr("Working"));
   if (Object.hasOwn(steps, text)) return status(tr(steps[text]));
+  // Nothing is shown until the reply is more than “that wasn't for me”.
+  if (Live.maybeOverheard(text)) return;
   say({ kind: "reply", text, final: false });
   ui("answering");
 }
@@ -2295,12 +2297,15 @@ function connect() {
     done: (message) =>
       message.startsWith("Paused · ")
         ? stop(message)
-        : finish(
-            tr(message),
-            acted && message.length <= 48 && !/[\n?]/.test(message)
-              ? "done"
-              : "reply",
-          ),
+        : // A video or someone else in the room. Keep listening, say nothing.
+          Live.overheard(message)
+          ? finish("", "quiet")
+          : finish(
+              tr(message),
+              acted && message.length <= 48 && !/[\n?]/.test(message)
+                ? "done"
+                : "reply",
+            ),
     // A cough or a keyboard isn't a request. Keep listening, say nothing.
     missed: () => finish("", "quiet"),
     preview: () => visibility?.restore(),

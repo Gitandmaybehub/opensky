@@ -1,7 +1,7 @@
 const { conversation } = require("./conversation");
 const { Speech, noTranscript } = require("./speech");
 const { readMessage, IncompleteResponseError } = require("./chat-stream");
-const { instructions } = require("./realtime");
+const { instructions, room, overheard } = require("./realtime");
 const {
   tool,
   validate,
@@ -183,7 +183,15 @@ class ChatCompletions {
       const dialogue =
         !audio && conversation(text, this.history, this.preferences);
       const messages = dialogue || [
-        { role: "system", content: instructions + "\n" + this.preferences },
+        {
+          role: "system",
+          content:
+            instructions +
+            // A request another app sent came from the person. Sound may not.
+            (local ? "\n" + room : "") +
+            "\n" +
+            this.preferences,
+        },
         ...this.history,
       ];
       const prompt = audio
@@ -251,6 +259,8 @@ class ChatCompletions {
         if (!message.tool_calls?.length) {
           if (typeof message.content !== "string" || !message.content.trim())
             throw Error("No answer from this model.");
+          // Words that weren't said to Opensky aren't part of the talk.
+          if (overheard(message.content)) return this.done(message.content);
           this.history = [
             ...this.history,
             { role: "user", content: text || "Previous spoken request" },
