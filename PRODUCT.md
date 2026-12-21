@@ -260,7 +260,7 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 | **AI-4** | Keys are encrypted by your system. If it can’t do that, Opensky doesn’t save the key. |
 | **AI-5** | Opensky never switches to another AI by itself, and a failed ChatGPT request never turns into API charges. |
 | **AI-6** | Switching AI turns off **Share button names**, changes **Never** ask back to **Only when it matters**, and doesn’t carry over permission to listen when Opensky opens. |
-| **AI-7** | Only models that can see pictures are offered. Your own server’s models are tried with a tiny test picture, never with your screen. |
+| **AI-7** | Only models that can see pictures are offered. Your own server’s models are tried with a tiny test picture, never with your screen. More models shows the returned custom server choices beyond the first 60, with GPT options first and separate names for fast and paid API routes. |
 | **AI-8** | Servers on the internet need encryption (`https`). Servers on this computer and your home network don’t, but Opensky warns you about the home network. |
 | **AI-9** | Downloads are checked against a fingerprint built into the app. They continue where they stopped, and a file that doesn’t match is deleted. |
 | **AI-10** | ChatGPT signs in through OpenAI’s own program, Codex. Opensky starts it read-only, so it can’t change files. |
