@@ -70,7 +70,7 @@ Open Opensky and follow setup. It tries your microphone, helps you choose an AI,
 | **Use ChatGPT** | Sign in with the account you have. Requests count toward your plan. Best for most people. |
 | **Keep it on this Mac** or **this PC** | Private and free after one 1.9 GB download. Nothing you say or show leaves your computer. On Mac and Windows. |
 | **Use an API key** | Paste a key from OpenAI, Google, OpenRouter, Vercel, DeepSeek or TrustedRouter. Opensky recognizes whose it is. You pay that company. |
-| **Connect your own server** | Enter the address of Ollama, MonstarX Studio, LM Studio, vLLM, Azure OpenAI or anything else that speaks the OpenAI API. |
+| **Connect your own server** | Enter the address of Ollama, MonstarX Studio, LM Studio, vLLM, Azure OpenAI or anything else that speaks the OpenAI API. In Settings → Your AI → More models, search by name or ID. GPT models appear first. Options marked Paid API use separate billing. |
 
 [More about each one](#choose-a-connection) · [Costs](#what-does-it-cost) · [Screenshots](#inside-opensky) · [What each company receives](SECURITY.md#what-leaves-your-computer)
 

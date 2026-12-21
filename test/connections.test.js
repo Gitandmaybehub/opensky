@@ -358,3 +358,24 @@ test("one setting changes at a time and unknown values are refused", () => {
   ])
     assert.throws(() => setOption(config, name, value));
 });
+
+test("a long server list keeps each GPT route selectable and searchable", () => {
+  const models = Array.from({ length: 85 }, (_, i) => ({ id: "other-" + i }));
+  models.push(
+    { id: "openai-api/gpt-6.1-terra" },
+    { id: "gpt-6.2-sol--fast" },
+    { id: "gpt-6.3-astra" },
+  );
+  const shown = ai.modelChoices(models, "", "custom");
+  assert.equal(shown.length, 88);
+  assert.equal(shown[0].id, "gpt-6.3-astra");
+  assert.equal(ai.modelName(shown[1].id), "GPT-6.2 Sol Fast");
+  assert.equal(ai.modelName(shown[2].id), "GPT-6.1 Terra (Paid API)");
+  assert.deepEqual(ai.modelChoices(models, "GPT-6.1 Terra", "custom"), [
+    models[85],
+  ]);
+  assert.deepEqual(ai.modelChoices(models, "openai-api/", "custom"), [
+    models[85],
+  ]);
+  assert.equal(ai.modelChoices(models, "", "openrouter").length, 60);
+});

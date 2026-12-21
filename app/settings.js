@@ -304,10 +304,7 @@ const pages = {
     sky.invoke("models").then(
       (models) => {
         find.oninput = () => {
-          const query = find.value.trim().toLowerCase();
-          const shown = models
-            .filter((m) => m.id.toLowerCase().includes(query))
-            .slice(0, 60);
+          const shown = modelChoices(models, find.value, prefs.provider);
           list.replaceChildren(
             shown.length
               ? choices(

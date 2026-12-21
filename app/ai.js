@@ -185,7 +185,43 @@ const known = [
   ...chatModels,
   { id: "qwen3-vl-2b", name: "Qwen3-VL 2B" },
 ];
-const modelName = (id) => known.find((m) => m.id === id)?.name || id || "";
+// Keep distinct routes for the same model. Only offer IDs the server returned.
+function modelName(id) {
+  const match =
+    /^(openai-api\/)?gpt-([0-9]+(?:\.[0-9]+)?)-(astra|sol|terra|luna)(--fast)?$/.exec(
+      id,
+    );
+  if (!match) return known.find((m) => m.id === id)?.name || id || "";
+  const [, api, version, name, fast] = match;
+  return (
+    "GPT-" +
+    version +
+    " " +
+    name[0].toUpperCase() +
+    name.slice(1) +
+    (fast ? " Fast" : "") +
+    (api ? " (Paid API)" : "")
+  );
+}
+function modelChoices(models, query, provider) {
+  query = query.trim().toLowerCase();
+  const matches = models.filter(
+    ({ id }) =>
+      !query ||
+      id.toLowerCase().includes(query) ||
+      modelName(id).toLowerCase().includes(query),
+  );
+  if (provider !== "custom") return matches.slice(0, 60);
+  const rank = ({ id }) =>
+    id.startsWith("gpt-")
+      ? id.endsWith("--fast")
+        ? 1
+        : 0
+      : id.startsWith("openai-api/gpt-")
+        ? 2
+        : 3;
+  return matches.sort((a, b) => rank(a) - rank(b));
+}
 const isLive = (connection) =>
   ["api", "gemini", "routerlive", "minicpm"].includes(connection);
 // A live model next to one that keeps speech here, for the same key.
@@ -204,6 +240,7 @@ if (typeof module !== "undefined")
     serviceFor,
     serviceName,
     modelName,
+    modelChoices,
     isLive,
     livePair,
   };
